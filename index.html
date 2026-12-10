@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tribunal">
 <title>Tribunal de Valbrume</title>
-<meta name="claude:search" content="Jeu de gestion où l'on préside le tribunal d'une ville : on lit des dossiers (incivilités, vols, fraudes, violences, viols, meurtres, terrorisme), on compose la peine et chaque verdict reçoit une note de justesse. Des événements comme attentats, crises, émeutes ou coup d'État bousculent la partie. Ambiance salle d'audience en bois sombre, dossiers papier et tampons rouges, avec barres de réussite colorées, graphes jour par jour, images d'ambiance et historique des parties terminées.">
+<meta name="claude:search" content="Jeu de gestion où l'on préside le tribunal d'une ville : on lit des dossiers (incivilités, vols, fraudes, violences, viols, meurtres, terrorisme), on compose la peine et chaque verdict reçoit une note de justesse. Des événements comme attentats, crises, émeutes ou coup d'État bousculent la partie, et un mode évolution part d'un village qui grandit en ville. Ambiance salle d'audience en bois sombre, dossiers papier et tampons rouges, avec barres de réussite colorées, graphes jour par jour, images d'ambiance et historique des parties terminées.">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE: grave, theatrical courtroom; short verdicts, newspaper reactions, a dash of absurd humour
@@ -529,7 +529,18 @@ const ACT=[
 
 let S,sel,act;const open=new Set();
 const pop=()=>S.others+S.inmates.length;
-function index(){let t=0,w=0;CR.forEach(c=>{t+=c.g*S.rate[c.id]/c.base;w+=c.g});return 100*t/w}
+// Mode évolution : la ville grandit par étapes ; chaque étape ouvre de nouveaux délits, plus d'affaires et de places de prison
+const EVO=[
+ {n:'Village',a:'un village',h:'Le village',pop:900,per:2,cap:30,fam:['pet','bien','env']},
+ {n:'Bourg',a:'un bourg',h:'Le bourg',pop:3000,per:3,cap:60,fam:['pet','bien','env','rue','vio']},
+ {n:'Petite ville',a:'une petite ville',h:'La petite ville',pop:10000,per:4,cap:120,fam:['pet','bien','env','rue','vio','arg','num']},
+ {n:'Ville',a:'une ville',h:'La ville',pop:30000,per:5,cap:250,fam:FAM.map(f=>f[0])},
+ {n:'Grande ville',a:'une grande ville',h:'La grande ville',pop:84000,per:6,cap:0,fam:FAM.map(f=>f[0])}];
+const unl=c=>!S.evo||EVO[S.st].fam.includes(c.fam);
+const sz=()=>S.evo?S.popu/84000:1;
+function index(){let t=0,w=0;CR.forEach(c=>{if(!unl(c))return;t+=c.g*S.rate[c.id]/c.base;w+=c.g});return 100*t/w}
+function evoBox(){const c=EVO[S.st],n=EVO[S.st+1],l=Math.log,w=n?clamp((l(S.popu)-l(c.pop))/(l(n.pop)-l(c.pop))*100,2,100):100;
+ return`<div class="score"><span>${c.n} · ${fmt(S.popu)} habitants</span><span>${n?'Prochaine étape : '+n.n.toLowerCase()+' ('+fmt(n.pop)+')':'Taille maximale'}</span></div><div class="sbar"><i style="--w:${w}%;--c:var(--plot)"></i></div>`}
 const ratio=ids=>ids.reduce((a,i)=>a+S.rate[i]/BY[i].base,0)/ids.length;
 const threat=ix=>ix<90?'Calme':ix<115?'Normal':ix<150?'Tendu':ix<200?'Alarmant':'Critique';
 function label(s){if(s<.75)return'la relaxe';if(s<2)return'une amende';if(s<3)return'des travaux d\'intérêt général';if(s<3.9)return'une peine avec sursis';if(s<10.6){const y=clamp(Math.round((s-4)/.2),1,30);return y+' an'+(y>1?'s':'')+' de prison ferme'}return'la réclusion à perpétuité'}
@@ -562,11 +573,11 @@ function gradeBox(x=finalScore(),av=avg()){const[g,c]=grade(x);return`<div class
 // shortcut: courbes limitées aux 400 derniers jours par partie, pour tenir dans le stockage local avec 50 parties
 function rec(end){const h=S.hist,c=a=>a.slice(-400);
  return{name:S.name,diff:S.cfg.label,days:S.day,judged:S.judged,score:finalScore(),avg:avg(),end:end[0],cause:end[1],date:Date.now(),
-  opinion:Math.round(S.opinion),budget:Math.round(S.budget),ix:Math.round(index()),errors:S.errors,recid:S.recid,
+  stage:S.evo?EVO[S.st].n+' ('+fmt(S.popu)+' habitants)':null,opinion:Math.round(S.opinion),budget:Math.round(S.budget),ix:Math.round(index()),errors:S.errors,recid:S.recid,
   hist:{op:c(h.op),bud:c(h.bud),ix:c(h.ix),sc:c(h.sc),o:Math.max(0,h.op.length-400),so:1+Math.max(0,h.sc.length-400)}}}
 function recap(r){const m=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
  return`${gradeBox(r.score,r.avg)}<p class="facts"><b>${esc(r.end)}.</b> ${esc(r.cause||'')}</p>
- <dl class="meta">${m('Difficulté',esc(r.diff))}${m('Jours tenus',r.days)}${m('Jugements',r.judged)}${r.errors==null?'':m('Erreurs judiciaires',r.errors)+m('Récidives',r.recid)+m('Opinion finale',r.opinion+' %')+m('Budget final',fmt(r.budget)+' k€')+m('Criminalité finale',r.ix+' (100 au départ)')}</dl>${r.hist?charts(r.hist):''}`}
+ <dl class="meta">${m('Difficulté',esc(r.diff))}${m('Jours tenus',r.days)}${m('Jugements',r.judged)}${r.stage?m('Taille finale',esc(r.stage)):''}${r.errors==null?'':m('Erreurs judiciaires',r.errors)+m('Récidives',r.recid)+m('Opinion finale',r.opinion+' %')+m('Budget final',fmt(r.budget)+' k€')+m('Criminalité finale',r.ix+' (100 au départ)')}</dl>${r.hist?charts(r.hist):''}`}
 function chart(t,a,unit,ref,o=0,lab='Jour'){const n=a.length;if(n<2)return'';
  const W=300,H=80,p=6;let mn=Math.min(...a),mx=Math.max(...a);if(ref!=null){mn=Math.min(mn,ref);mx=Math.max(mx,ref)}if(mx===mn){mx++;mn--}
  const X=i=>(p+i*(W-2*p)/(n-1)).toFixed(1),Y=v=>(H-p-(v-mn)/(mx-mn)*(H-2*p)).toFixed(1);
@@ -580,8 +591,9 @@ function charts(h=S.hist){if(!h||h.op.length<2)return'';const o=h.o||0;
 const SCN={pet:'court',bien:'night',vio:'night',grave:'night',rue:'road',arg:'money',num:'net',env:'nature',dil:'court'};
 function scene(k){
  let s='<rect width="400" height="48" fill="#241a12"/>',x=0,i=0;const H=[22,34,18,40,28,20,36,16,30,24,38,20];
- while(x<400){const w=16+(i*7)%14,h=H[i%12];s+=`<rect x="${x}" y="${48-h}" width="${w}" height="${h}" fill="#3b2a1e"/>`;
-  for(let y=52-h;y<46;y+=7)for(let wx=x+3;wx<x+w-3;wx+=5)if((wx*7+y*3+i)%5<2)s+=`<rect x="${wx}" y="${y}" width="2" height="3" fill="#c8a04a" opacity=".5"/>`;x+=w+2;i++}
+ const z=S&&S.evo?.3+.175*S.st:1,gap=S&&S.evo?2+(4-S.st)*7:2;
+ while(x<400){const w=16+(i*7)%14,h=Math.max(6,Math.round(H[i%12]*z));s+=`<rect x="${x}" y="${48-h}" width="${w}" height="${h}" fill="#3b2a1e"/>`;
+  for(let y=52-h;y<46;y+=7)for(let wx=x+3;wx<x+w-3;wx+=5)if((wx*7+y*3+i)%5<2)s+=`<rect x="${wx}" y="${y}" width="2" height="3" fill="#c8a04a" opacity=".5"/>`;x+=w+gap;i++}
  const ray=(cx,cy,r0,r1,n,c)=>Array.from({length:n},(_,j)=>{const a=j*2*Math.PI/n;return`<line x1="${(cx+Math.cos(a)*r0).toFixed(1)}" y1="${(cy+Math.sin(a)*r0).toFixed(1)}" x2="${(cx+Math.cos(a)*r1).toFixed(1)}" y2="${(cy+Math.sin(a)*r1).toFixed(1)}" stroke="${c}" stroke-width="1.5"/>`}).join('');
  const O={
   court:'<path d="M160 20 200 4 240 20z" fill="#5a4330"/><rect x="158" y="20" width="84" height="3" fill="#5a4330"/>'+[0,1,2,3,4].map(j=>`<rect x="${166+j*15}" y="24" width="7" height="20" fill="#5a4330"/>`).join('')+'<rect x="154" y="44" width="92" height="4" fill="#5a4330"/><circle cx="200" cy="14" r="2.5" fill="#c8a04a"/>',
@@ -600,21 +612,21 @@ function scene(k){
  return`<svg class="scene" viewBox="0 0 400 48" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}${O[k]||''}</svg>`}
 // Événements : fx = effet immédiat (renvoie éventuellement un texte), ch = choix [titre, conséquence, effet]
 const EVT=[
- {id:'attentat',w:.6,min:3,img:'fire',t:"Attentat au marché couvert",d:"Une explosion fait 4 morts et 30 blessés. L'enquête vise une cellule locale ; un suspect sera jugé dès aujourd'hui.",x:"Tourisme –20 %, terrorisme en forte hausse.",fx:S=>{S.tour*=.8;mul(['terro'],1.8);S.force='terro'},
+ {id:'attentat',w:.6,min:3,st:3,img:'fire',t:"Attentat au marché couvert",d:"Une explosion fait 4 morts et 30 blessés. L'enquête vise une cellule locale ; un suspect sera jugé dès aujourd'hui.",x:"Tourisme –20 %, terrorisme en forte hausse.",fx:S=>{S.tour*=.8;mul(['terro'],1.8);S.force='terro'},
   ch:[["État d'urgence","–400 k€ : police partout, violences et terrorisme en baisse, opinion +6",S=>{S.budget-=400;S.opinion+=6;mul(['terro','vio','cout','lynch','rixe'],.7)}],
       ["Appel au calme","Aucune mesure d'exception : opinion –10, tourisme –25 %",S=>{S.opinion-=10;S.tour*=.75}]]},
- {id:'crise',w:1,min:2,img:'down',t:"Crise économique",d:"Deux usines ferment, 1 200 emplois disparaissent. Les vols et les escroqueries menacent d'exploser.",x:"Commerces –8 %.",fx:S=>{S.shops*=.92},
+ {id:'crise',w:1,min:2,st:1,img:'down',t:"Crise économique",d:"Deux usines ferment, 1 200 emplois disparaissent. Les vols et les escroqueries menacent d'exploser.",x:"Commerces –8 %.",fx:S=>{S.shops*=.92},
   ch:[["Plan d'aide sociale","–300 k€ : la précarité recule, vols –10 %",S=>{S.budget-=300;mul(['vol','camb','escro','cuivre'],.9)}],
       ["Rigueur budgétaire","Aucune dépense : vols et trafic +25 %, opinion –5",S=>{S.opinion-=5;mul(['vol','camb','escro','cuivre','stup'],1.25)}]]},
- {id:'manif',w:1.2,min:2,img:'crowd',t:"Manifestation contre vos verdicts",d:"8 000 personnes défilent devant le tribunal. Quelques casseurs se mêlent au cortège.",
+ {id:'manif',w:1.2,min:2,st:2,img:'crowd',t:"Manifestation contre vos verdicts",d:"8 000 personnes défilent devant le tribunal. Quelques casseurs se mêlent au cortège.",
   ch:[["Recevoir une délégation","Dialogue : opinion +6",S=>{S.opinion+=6}],
       ["Faire évacuer la place","Ordre rétabli, mais opinion –6 et violences sur policiers +20 %",S=>{S.opinion-=6;mul(['agrpol','tag','incendie'],1.2)}]]},
- {id:'emeutes',w:.8,min:4,img:'fire',t:"Nuit d'émeutes",d:"Après la mort d'un jeune lors d'une course-poursuite, plusieurs quartiers s'embrasent : 120 voitures brûlées.",x:"Incendies, tags, rixes et violences sur policiers +60 %, –150 k€ de dégâts, commerces –4 %.",fx:S=>{mul(['incendie','tag','agrpol','rixe'],1.6);S.budget-=150;S.shops*=.96}},
+ {id:'emeutes',w:.8,min:4,st:2,img:'fire',t:"Nuit d'émeutes",d:"Après la mort d'un jeune lors d'une course-poursuite, plusieurs quartiers s'embrasent : 120 voitures brûlées.",x:"Incendies, tags, rixes et violences sur policiers +60 %, –150 k€ de dégâts, commerces –4 %.",fx:S=>{mul(['incendie','tag','agrpol','rixe'],1.6);S.budget-=150;S.shops*=.96}},
  {id:'coup',w:.35,min:8,img:'tank',t:"Coup d'État",d:"Un général prend le pouvoir à la capitale et exige que tous les tribunaux lui prêtent allégeance.",
   ch:[["Refuser l'allégeance","Si la ville vous soutient (opinion ≥ 50 %), la justice tient bon. Sinon, vous êtes arrêté et la partie s'arrête.",S=>{if(S.opinion>=50){S.opinion+=15;return"Les habitants encerclent le tribunal. Le putsch échoue en 48 heures : vous êtes un héros (+15 % d'opinion)."}S.coup=1;return"Personne ne vous défend. Les militaires vous arrêtent au petit matin."}],
       ["Prêter allégeance","Vous gardez votre poste et 300 k€, mais l'opinion s'effondre (–35 %)",S=>{S.opinion-=35;S.budget+=300}]]},
  {id:'greve',w:.8,min:2,img:'crowd',t:"Grève des surveillants de prison",d:"Les surveillants bloquent la maison d'arrêt et réclament des renforts.",
-  ch:[["Négocier","–150 k€ : la grève s'arrête",S=>{S.budget-=150}],["Tenir bon","60 places de prison en moins pendant 3 jours",S=>{S.capMod=-60;S.capUntil=S.day+2}]]},
+  ch:[["Négocier","–150 k€ : la grève s'arrête",S=>{S.budget-=150}],["Tenir bon","15 % des places de prison en moins pendant 3 jours",S=>{S.capMod=-Math.round(S.cap*.15);S.capUntil=S.day+2}]]},
  {id:'epid',w:.6,min:3,img:'virus',t:"Épidémie de grippe",d:"Les hôpitaux saturent, les touristes annulent, la ville tourne au ralenti.",x:"Tourisme –25 %, commerces –3 %, petite délinquance –15 %.",fx:S=>{S.tour*=.75;S.shops*=.97;mul(['vol','camb','rixe','ivresse'],.85)}},
  {id:'inond',w:.6,min:2,img:'storm',t:"Inondations",d:"La rivière de Valbrume sort de son lit. Des quartiers entiers sont sous l'eau.",
   ch:[["Fonds d'urgence","–350 k€, opinion +8",S=>{S.budget-=350;S.opinion+=8}],["Attendre l'aide de l'État","Opinion –8, pillages +40 %",S=>{S.opinion-=8;mul(['camb','vol','cuivre'],1.4)}]]},
@@ -622,15 +634,15 @@ const EVT=[
  {id:'subv',w:.7,min:2,img:'court',t:"Subvention du ministère",d:"Le ministère de la Justice salue la tenue du tribunal et débloque une enveloppe.",x:"+500 k€, opinion +3.",cond:S=>index()<110&&S.opinion>45,fx:S=>{S.budget+=500;S.opinion+=3}},
  {id:'audit',w:.6,min:5,img:'court',t:"Inspection du ministère",d:"Un inspecteur épluche tous vos jugements depuis le début du mandat.",fx:S=>{if((avg()??60)>=65){S.budget+=250;S.opinion+=5;return"Rapport élogieux : +250 k€ et +5 % d'opinion."}S.opinion-=8;return"Rapport sévère : vos jugements sont jugés incohérents (–8 % d'opinion). Proportionnez mieux vos peines."}},
  {id:'amnistie',w:.4,min:6,img:'court',t:"Amnistie présidentielle",d:"Le président gracie une partie des petits délinquants pour désengorger les prisons.",fx:S=>{const n=Math.round(S.others*.15);S.others-=n;S.opinion-=4;mul(CR.filter(c=>c.fam==='pet'||c.fam==='bien').map(c=>c.id),1.12);return n+" détenus libérés : la prison respire, mais les petits délits repartent (+12 %) et l'opinion baisse (–4 %)."}},
- {id:'cyber',w:.6,min:3,img:'net',t:"Cyberattaque géante",d:"Des pirates paralysent les services de la mairie et réclament une rançon.",
+ {id:'cyber',w:.6,min:3,st:2,img:'net',t:"Cyberattaque géante",d:"Des pirates paralysent les services de la mairie et réclament une rançon.",
   ch:[["Payer la rançon","–200 k€ : services rétablis, mais piratages +30 %",S=>{S.budget-=200;mul(['pirate','phishing'],1.3)}],["Refuser","Services bloqués trois jours : –80 k€, opinion –4",S=>{S.budget-=80;S.opinion-=4}]]},
- {id:'scandale',w:.6,min:4,img:'money',t:"Scandale à la mairie",d:"Un journal révèle un système de pots-de-vin au conseil municipal. Un élu sera jugé aujourd'hui.",x:"Corruption et détournements +80 %, opinion –3.",fx:S=>{mul(['corrup','detour'],1.8);S.opinion-=3;S.force='corrup'}},
+ {id:'scandale',w:.6,min:4,st:2,img:'money',t:"Scandale à la mairie",d:"Un journal révèle un système de pots-de-vin au conseil municipal. Un élu sera jugé aujourd'hui.",x:"Corruption et détournements +80 %, opinion –3.",fx:S=>{mul(['corrup','detour'],1.8);S.opinion-=3;S.force='corrup'}},
  {id:'blackout',w:.5,min:2,img:'night',t:"Panne de courant géante",d:"La ville est plongée dans le noir pendant 36 heures.",x:"Cambriolages, vols et vols de câbles +35 %.",fx:S=>{mul(['camb','vol','voiture','cuivre'],1.35);S.shops*=.98}},
- {id:'tour',w:.35,min:6,img:'party',t:"Le Tour de France passe par Valbrume",d:"Les caméras du monde entier sont braquées sur la ville.",fx:S=>{if(index()<110){S.tour*=1.35;S.budget+=250;return"Tout se passe bien : touristes +35 %, +250 k€."}S.tour*=.85;S.opinion-=5;return"Les reportages montrent une ville dangereuse : touristes –15 %, opinion –5 %."}},
+ {id:'tour',w:.35,min:6,st:2,img:'party',t:"Le Tour de France passe par Valbrume",d:"Les caméras du monde entier sont braquées sur la ville.",fx:S=>{if(index()<110){S.tour*=1.35;S.budget+=250;return"Tout se passe bien : touristes +35 %, +250 k€."}S.tour*=.85;S.opinion-=5;return"Les reportages montrent une ville dangereuse : touristes –15 %, opinion –5 %."}},
  {id:'elections',w:.4,min:7,img:'crowd',t:"Élections municipales",d:"La campagne s'est jouée sur la sécurité et la justice.",fx:S=>{if(S.opinion>=55){S.budget+=300;return"Le candidat qui vous soutient l'emporte : +300 k€ de budget."}S.budget-=200;S.opinion-=5;return"Le nouveau maire vous est hostile : –200 k€ et –5 % d'opinion."}}
 ];
 function rollEvent(){if(S.day<2||Math.random()>.3)return null;
- const ok=EVT.filter(e=>S.day>=e.min&&e.id!==S.lastEv&&(!e.cond||e.cond(S)));
+ const ok=EVT.filter(e=>S.day>=e.min&&e.id!==S.lastEv&&(!e.cond||e.cond(S))&&(!S.evo||(e.st||0)<=S.st));
  let r=Math.random()*ok.reduce((a,e)=>a+e.w,0);const e=ok.find(x=>(r-=x.w)<0)||ok[0];S.lastEv=e.id;return e}
 function eventView(){
  const e=EVT.find(x=>x.id===S.ev.id);
@@ -647,6 +659,7 @@ function eventView(){
 function init(cfg,slot,name){
  S={cfg,slot,name,phase:'intro',day:1,idx:0,opinion:cfg.opinion,budget:cfg.budget,others:Math.round(cfg.cap*.93),cap:cfg.cap,inmates:[],rate:{},prev:{},start:{},rep:{},events:[],cases:[],judged:0,errors:0,recid:0,
   boost:{prev:0,police:0,fisc:0,grave:0},num:RI(1100,1900),m2:3200,shops:640,tour:18000,popu:84000,ageSum:0,scandal:0,ageN:0,harm:0,pubLost:0,recovered:0};
+ if(cfg.evo){Object.assign(S,{evo:1,st:0,per0:cfg.per,popu:900,shops:7,tour:190,m2:1500,cap:30,others:26});cfg.per=Math.min(cfg.per,EVO[0].per)}
  S.p={m2:S.m2,shops:S.shops,tour:S.tour,popu:S.popu};
  CR.forEach(c=>{S.rate[c.id]=S.prev[c.id]=S.start[c.id]=c.base*(.85+.15*cfg.anim);S.rep[c.id]=0});
  migrate();shell(true);intro();
@@ -661,8 +674,8 @@ function genDil(){
 function genCase(fid){
  if(!fid&&Math.random()<.14)return genDil();
  let c=BY[fid];
- if(!c){const ws=CR.map(c=>Math.sqrt(S.rate[c.id])*(.6+c.g/10));
-  let r=Math.random()*ws.reduce((a,b)=>a+b),i=0;while(r>ws[i]&&i<ws.length-1){r-=ws[i];i++}c=CR[i]}
+ if(!c){const ws=CR.map(c=>unl(c)?Math.sqrt(S.rate[c.id])*(.6+c.g/10):0);
+  let r=Math.random()*ws.reduce((a,b)=>a+b),i=0;while((r>ws[i]||!ws[i])&&i<ws.length-1){r-=ws[i];i++}c=CR[i]}
  const sc=pick(c.sc),f=!c.male&&Math.random()<.3,e=f?'e':'',age=RI(c.age[0],c.age[1]);
  const prof=age<19&&!c.col?pick(['lycéen'+(f?'ne':''),'apprenti'+e,'sans emploi']):c.col&&sc[0].includes(',')?sc[0].split(',')[0]:pick(c.col?PCOL:PPOP);
  const fact=c.col&&sc[0].includes(',')?sc[0].slice(sc[0].indexOf(',')+2):sc[0];
@@ -683,7 +696,7 @@ function genCase(fid){
   req:label(clamp(exp+R(0,1.6),.8,11.5)),def:ev<.6?'la relaxe, faute de preuves':label(clamp(exp-R(1,3),0,11)),no:++S.num};
 }
 function newDay(){S.dayS=[];const e=rollEvent();if(e){S.ev={id:e.id};return eventView()}cases()}
-function cases(){const f=S.force;S.force=null;S.cases=Array.from({length:S.cfg.per},(_,i)=>genCase(i?0:f));S.idx=0;caseView()}
+function cases(){const f=S.force;S.force=null;S.cases=Array.from({length:S.cfg.per},(_,i)=>genCase(i?0:(f&&unl(BY[f])?f:0)));S.idx=0;caseView()}
 function sched(d,type,k,conv){S.events.push({day:S.day+d-1,type,k,conv})}
 
 function stats(){
@@ -694,7 +707,7 @@ function stats(){
   +M('Criminalité',Math.round(ix),ix/2.5,ix<110?'good':ix<160?'warn':'bad')+M('Note',av==null?'—':av+' / 100',av??0,av==null?'mut':tone(av,70,45));
  const dv=(v,o,inv)=>{const d=(v/o-1)*100;return Math.abs(d)<.5?'':`<span class="d ${(d>0)!==!!inv?'dn':'up'}">${d>0?'+':''}${Math.round(d)} %</span>`};
  const ageAvg=S.ageN?(S.ageSum/S.ageN).toFixed(1).replace('.',',')+' ans':'—';
- let h=`<h3>La ville</h3><div class="kv">
+ let h=`<h3>${S.evo?EVO[S.st].h:'La ville'}</h3><div class="kv">
   <span>Habitants</span><b>${fmt(S.popu)}${dv(S.popu,S.p.popu)}</b>
   <span>Prix du m²</span><b>${fmt(S.m2)} €${dv(S.m2,S.p.m2)}</b>
   <span>Commerces ouverts</span><b>${fmt(S.shops)}${dv(S.shops,S.p.shops)}</b>
@@ -708,10 +721,10 @@ function stats(){
   <span>Récidives constatées</span><b>${S.recid}</b>
   <span>Erreurs judiciaires</span><b>${S.errors}</b></div>
  <h3>Criminalité</h3><div class="ix"><b>${Math.round(ix)}</b><span>indice (100 au départ) · faits par mois</span></div>`;
- h+=FAM.map(([fid,fn])=>{const cs=CR.filter(c=>c.fam===fid),tot=cs.reduce((a,c)=>a+S.rate[c.id],0),pt=cs.reduce((a,c)=>a+S.prev[c.id],0);
+ h+=FAM.filter(([fid])=>!S.evo||EVO[S.st].fam.includes(fid)).map(([fid,fn])=>{const cs=CR.filter(c=>c.fam===fid),tot=cs.reduce((a,c)=>a+S.rate[c.id],0)*sz(),pt=cs.reduce((a,c)=>a+S.prev[c.id],0)*sz();
   return`<details data-f="${fid}"${open.has(fid)?' open':''}><summary><span>${fn}</span><span>${fmt(tot)}${dv(tot,pt,true)}</span></summary>`+
   cs.map(c=>{const v=S.rate[c.id],rt=v/c.base,col=rt>1.5?'var(--bad)':rt>1.1?'var(--warn)':'var(--good)';
-   return`<div class="row"><div class="l"><span>${c.n}</span><b>${fmt(v)}${dv(v,S.prev[c.id],true)}</b></div><div class="bar"><i style="width:${clamp(rt/3*100,3,100)}%;background:${col}"></i></div></div>`}).join('')+'</details>'}).join('');
+   return`<div class="row"><div class="l"><span>${c.n}</span><b>${fmt(v*sz())}${dv(v,S.prev[c.id],true)}</b></div><div class="bar"><i style="width:${clamp(rt/3*100,3,100)}%;background:${col}"></i></div></div>`}).join('')+'</details>'}).join('');
  $('#city').innerHTML=h;
  document.querySelectorAll('#city details').forEach(d=>d.addEventListener('toggle',()=>{d.open?open.add(d.dataset.f):open.delete(d.dataset.f)}));
 }
@@ -720,13 +733,14 @@ const RULES=()=>`<p class="facts">Chaque jour, ${S?S.cfg.per:'plusieurs'} affair
  <dl class="meta"><dt>Réussite</dt><dd>Chaque verdict reçoit une note de justesse sur 100 : une peine proportionnée aux faits, et pas de condamnation quand les preuves sont fragiles.</dd>
  <dt>Trop clément</dt><dd>Le délit se répand, parfois avec d'autres (le trafic nourrit les violences, le recel nourrit les cambriolages), et les relaxés récidivent.</dd>
  <dt>Trop sévère</dt><dd>La prison déborde, coûte cher et finit en mutinerie. Une peine absurde pour un délit absurde ridiculise le tribunal.</dd>
+ <dt>Mode évolution</dt><dd>À cocher en début de partie : on part d'un village qui grandit selon l'opinion et la sécurité.</dd>
  <dt>Événements</dt><dd>Attentats, crises, manifestations, émeutes, grèves, coup d'État… Certains exigent une décision qui peut sauver ou faire tomber votre mandat.</dd>
  <dt>La ville</dt><dd>La criminalité fait baisser l'immobilier, les commerces et le tourisme, donc les recettes.</dd>
  <dt>Défaite</dt><dd>Opinion à 0 %, budget sous –800 k€, criminalité à 250, ou un coup d'État que la ville ne soutient pas.</dd></dl>`;
 function intro(){
  stats();autosave('intro');
  $('#stage').innerHTML=`<article class="paper"><div class="dhead"><span>Prise de fonctions · ${esc(S.name)}</span><span class="tag">${esc(S.cfg.label)} · ${S.cfg.days?S.cfg.days+' jour'+(S.cfg.days>1?'s':''):'mandat infini'}</span></div>
- <h2>Vous présidez le tribunal de Valbrume</h2>${RULES()}</article>
+ <h2>Vous présidez le tribunal de Valbrume</h2>${S.evo?'<p class="hint">Mode évolution : Valbrume n\'est qu\'un village de 900 habitants. Jugez bien et elle grandira : bourg, petite ville, ville puis grande ville, avec de nouvelles affaires à chaque étape.</p>':''}${RULES()}</article>
  <div class="bench"><button class="go" id="start">Ouvrir la première audience</button></div>`;
  $('#start').onclick=newDay;
 }
@@ -892,7 +906,7 @@ function endDay(){
  CR.forEach(c=>S.prev[c.id]=S.rate[c.id]);
  S.p={m2:S.m2,shops:S.shops,tour:S.tour,popu:S.popu};
  S.inmates=S.inmates.filter(x=>x>S.day);
- S.others=clamp(S.others+RI(-4,5),330,430);
+ const f=S.evo&&EVO[S.st].cap?EVO[S.st].cap/400:1;S.others=clamp(Math.round(S.others+RI(-4,5)*f),Math.round(330*f),Math.round(430*f));
  S.events=S.events.filter(ev=>{
   if(ev.day>S.day)return true;const k=ev.k;
   if(ev.type==='recid'){S.recid++;S.rate[k.c.id]*=1.06;S.opinion-=4;H.push(`${k.name}, ${ev.conv?'condamné'+k.e+' récemment':'relaxé'+k.e+' il y a peu'}, de nouveau interpellé${k.e} : ${k.c.n.toLowerCase()}`)}
@@ -902,17 +916,22 @@ function endDay(){
    if(hard)S.inmates.pop();H.unshift(`Erreur judiciaire : ${k.name} était innocent${k.e}. L'État indemnise`)}
   return false});
  const p=pop(),cn=capNow(),over=p>cn;
- CR.forEach(c=>{let ch=R(-.025,.035)+(S.cfg.anim-1)*.02+.035*S.rep[c.id]+(over?.025:0)-(S.boost.prev>0?.03:0)
+ CR.forEach(c=>{if(!unl(c))return;let ch=R(-.025,.035)+(S.cfg.anim-1)*.02+.035*S.rep[c.id]+(over?.025:0)-(S.boost.prev>0?.03:0)
   -(S.boost.police>0&&['vio','cout','stup','camb','braq'].includes(c.id)?.05:0)-(S.boost.fisc>0&&c.fam==='arg'?.06:0)-(S.boost.grave>0&&c.fam==='grave'?.08:0);
   S.rep[c.id]*=.6;S.rate[c.id]=Math.max(1,S.rate[c.id]*(1+ch))});
- if(Math.random()<.18*S.cfg.anim){const c=pick(CR.filter(x=>x.id!=='meur')),j=R(.3,1.2);S.rate[c.id]*=1+j;H.unshift(`Flambée : ${c.n.toLowerCase()} en hausse de ${Math.round(j*100)} % en une journée`)}
+ if(Math.random()<.18*S.cfg.anim){const c=pick(CR.filter(x=>x.id!=='meur'&&unl(x))),j=R(.3,1.2);S.rate[c.id]*=1+j;H.unshift(`Flambée : ${c.n.toLowerCase()} en hausse de ${Math.round(j*100)} % en une journée`)}
  if(over&&Math.random()<clamp((p-cn)/40,.15,.6)){S.budget-=200;S.opinion-=5;H.unshift(`Mutinerie à la maison d'arrêt : ${p} détenus pour ${cn} places`)}
  ['prev','police','fisc','grave'].forEach(b=>S.boost[b]=Math.max(0,S.boost[b]-1));
  const ix=index();
  S.m2*=1+R(-.004,.008)-(ix-100)*.0005;
- S.shops+=(640*(1-.35*(ratio(COM)-1))-S.shops)*.35;
- S.tour+=(18000*(1-.45*(ratio(TOUR)-1))-S.tour)*.35;
+ S.shops+=(640*sz()*(1-.35*(ratio(COM)-1))-S.shops)*.35;
+ S.tour+=(18000*sz()*(1-.45*(ratio(TOUR)-1))-S.tour)*.35;
  S.popu*=1-(ix-100)*.0002+R(-.0005,.001);
+ if(S.evo){const g=clamp(.12+(S.opinion-50)/500-Math.max(0,ix-100)/400,-.04,.25);S.popu*=1+g;S.m2*=1+g*.12;
+  while(EVO[S.st+1]&&S.popu>=EVO[S.st+1].pop){const o=EVO[S.st],e=EVO[++S.st],nc=e.cap||S.cfg.cap,nw=CR.filter(c=>!o.fam.includes(c.fam)&&e.fam.includes(c.fam));
+   S.cap+=nc-o.cap;S.others+=Math.round((nc-o.cap)*.85);S.cfg.per=Math.min(S.per0,e.per);S.budget+=150;
+   H.unshift(`Valbrume devient ${e.a} : ${fmt(S.popu)} habitants`);if(nw.length)H.splice(1,0,`Avec la croissance arrivent de nouvelles affaires : ${nw.slice(0,4).map(c=>c.n.toLowerCase()).join(', ')}${nw.length>4?'…':''}`);
+   H.splice(1,0,`L'État agrandit le tribunal : ${S.cfg.per} audiences par jour, ${nc} places de prison, +150 k€`)}}
  S.budget+=25+S.tour/18000*15+S.shops/640*15-p*.11;
  if(S.tour/S.p.tour<.96)H.push(`Tourisme : les visiteurs boudent Valbrume (${Math.round((S.tour/S.p.tour-1)*100)} %)`);
  if(S.shops/S.p.shops<.97)H.push(`${Math.round(S.p.shops-S.shops)} commerces baissent le rideau, la faute à l'insécurité`);
@@ -920,7 +939,7 @@ function endDay(){
  if(S.m2/S.p.m2<.985)H.push(`Immobilier : le m² chute à ${fmt(S.m2)} €`);
  if(ix>115)S.opinion-=(ix-115)*.08;else if(ix<95)S.opinion+=2;
  S.opinion=clamp(S.opinion,0,100);
- const mv=CR.map(c=>[c,S.rate[c.id]/S.prev[c.id]-1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];
+ const mv=CR.filter(unl).map(c=>[c,S.rate[c.id]/S.prev[c.id]-1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];
  H.push(`${mv[0].n} : ${mv[1]>0?'hausse':'baisse'} de ${Math.abs(Math.round(mv[1]*100))} % depuis hier`);
  const end=S.opinion<=0?['Vous êtes révoqué','L\'opinion publique a eu raison de vous. Le ministère vous retire la présidence du tribunal.']
   :S.budget<-800?['Faillite','La justice de Valbrume ne peut plus payer ses prisons. Le ministère vous démet.']
@@ -936,12 +955,12 @@ function news(H,end){
  const r=end&&rec(end);
  if(end&&!S.rec){S.rec=1;const h=loadHist();h.unshift(r);saveHist(h.slice(0,50))}
  autosave(end?'end':'news');
- const top=CR.map(c=>[c,(S.rate[c.id]/S.prev[c.id]-1)*100]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,8);
+ const top=CR.filter(unl).map(c=>[c,(S.rate[c.id]/S.prev[c.id]-1)*100]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,8);
  const cl=x=>Math.abs(x)<.5?'':x>0?'up':'dn',sg=x=>(x>0?'+':'')+Math.round(x)+' %';
  const tbl=`<h3>Les plus fortes variations</h3><table><thead><tr><th>Délit</th><th>Par mois</th><th>24 h</th><th>Depuis le début</th></tr></thead><tbody>${top.map(([c,d])=>{const t=(S.rate[c.id]/S.start[c.id]-1)*100;
-  return`<tr><td>${c.n}</td><td>${fmt(S.rate[c.id])}</td><td class="${cl(d)}">${sg(d)}</td><td class="${cl(t)}">${sg(t)}</td></tr>`}).join('')}</tbody></table>`;
+  return`<tr><td>${c.n}</td><td>${fmt(S.rate[c.id]*sz())}</td><td class="${cl(d)}">${sg(d)}</td><td class="${cl(t)}">${sg(t)}</td></tr>`}).join('')}</tbody></table>`;
  let html=`<article class="paper">${scene(end?'court':'night')}<div class="mast">Le Courrier de Valbrume</div><div class="date">Jour ${S.day} · édition du soir</div>
- <h2>${end?end[0]:H[0]}</h2>${end?`<p class="facts">${end[1]}</p>`:''}<ul class="heads">${(end?H:H.slice(1)).map(h=>`<li>${h}</li>`).join('')}</ul>${S.ds!=null&&!end?scoreBox(S.ds,'Note du jour'):''}${charts()}${tbl}</article>`;
+ <h2>${end?end[0]:H[0]}</h2>${end?`<p class="facts">${end[1]}</p>`:''}<ul class="heads">${(end?H:H.slice(1)).map(h=>`<li>${h}</li>`).join('')}</ul>${S.ds!=null&&!end?scoreBox(S.ds,'Note du jour'):''}${S.evo&&!end?evoBox():''}${charts()}${tbl}</article>`;
  if(end){
   const m=x=>`style="color:var(--mut)"`;
   html+=`<div class="bench"><h3>Bilan du mandat</h3>${gradeBox()}<dl class="meta" style="color:var(--ink)"><dt ${m()}>Jours tenus</dt><dd>${S.day}</dd><dt ${m()}>Jugements</dt><dd>${S.judged}</dd><dt ${m()}>Erreurs judiciaires</dt><dd>${S.errors}</dd><dt ${m()}>Récidives</dt><dd>${S.recid}</dd><dt ${m()}>Peines abolies prononcées</dt><dd>${S.scandal}</dd><dt ${m()}>Avoirs saisis</dt><dd>${eur(S.recovered)}</dd><dt ${m()}>Criminalité finale</dt><dd>${Math.round(index())} (100 au départ)</dd><dt ${m()}>Prix du m²</dt><dd>${fmt(S.m2)} € (3 200 € au départ)</dd><dt ${m()}>Opinion</dt><dd>${Math.round(S.opinion)} %</dd></dl><div class="row2"><button class="mbtn dark" data-m="menu">Menu</button><button class="go" id="again">Nouveau mandat</button></div></div>
@@ -1003,17 +1022,19 @@ function newGame(){
  <div class="bench"><h3>Durée du mandat</h3><div class="dchips">${[3,7,10,15,20,30,50,100,365,0].map(v=>`<button class="dchip" data-dy="${v}" aria-pressed="${dy===v}">${v?v+' j':'∞ Infini'}</button>`).join('')}</div>
  <label class="gh" for="dyn">Ou un nombre de jours exact (1 à 9 999)</label><input class="inp" id="dyn" type="number" min="1" max="9999" inputmode="numeric" value="${dy||''}" placeholder="∞ infini">
  <p class="note" id="dyl">${dy?'Mandat de '+dy+' jour'+(dy>1?'s':'')+'.':'Mandat infini : la partie ne s\'arrête qu\'en cas de défaite, ou quand vous prenez votre retraite.'}</p></div>
+ <div class="bench"><h3>Mode de jeu</h3><div class="sn${ng.evo?' on':''}"><button class="tg" id="evo" aria-pressed="${!!ng.evo}"><span>Mode évolution<small>Commencez dans un village de 900 habitants. Bien jugé, il devient bourg, petite ville, ville puis grande ville, avec plus d'affaires et de nouveaux délits à chaque étape. Conseillé : 30 jours ou plus.</small></span></button></div></div>
  <div class="bench"><h3>Emplacement de sauvegarde</h3><div class="sgrid4">${sl.map((s,i)=>`<button class="dcard" data-sl="${i}" aria-pressed="${i===ng.slot}"><b>Emplacement ${i+1}</b><small>${s?esc(s.name)+' · jour '+s.S.day+(i===ng.slot?' · sera écrasé':''):'vide'}</small></button>`).join('')}</div>
  <label class="gh" for="nm">Nom de la partie</label><input class="inp" id="nm" maxlength="30" placeholder="Mandat ${ng.slot+1}" value="${esc(ng.name)}">
  <div class="row2"><button class="mbtn dark" data-m="menu">Retour</button><button class="go" id="begin">Prendre ses fonctions</button></div></div>`;
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ng.d=b.dataset.d;if(ng.d!=='perso')ng.cfg={...DIFF.find(x=>x.id===ng.d)};newGame()});
  document.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{ng.slot=+b.dataset.sl;newGame()});
  document.querySelectorAll('[data-k]').forEach(r=>r.oninput=()=>{const kn=KNOBS.find(x=>x[0]===r.dataset.k);ng.cfg[kn[0]]=+r.value;$('#kl-'+kn[0]).textContent=kn[5](+r.value)});
+ $('#evo').onclick=()=>{ng.evo=!ng.evo;newGame()};
  $('#nm').oninput=e=>ng.name=e.target.value;
  const setDy=v=>{ng.days=v;document.querySelectorAll('[data-dy]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dy===v));$('#dyl').textContent=v?'Mandat de '+v+' jour'+(v>1?'s':'')+'.':'Mandat infini : la partie ne s\'arrête qu\'en cas de défaite, ou quand vous prenez votre retraite.'};
  document.querySelectorAll('[data-dy]').forEach(b=>b.onclick=()=>{const v=+b.dataset.dy;setDy(v);$('#dyn').value=v||''});
  $('#dyn').oninput=e=>{const v=parseInt(e.target.value,10);setDy(v>=1?Math.min(9999,v):0)};
- $('#begin').onclick=()=>{window.scrollTo(0,0);init({...ng.cfg,days:ng.days??ng.cfg.days,label:D.n},ng.slot,ng.name.trim()||'Mandat '+(ng.slot+1))};
+ $('#begin').onclick=()=>{window.scrollTo(0,0);init({...ng.cfg,days:ng.days??ng.cfg.days,label:D.n+(ng.evo?' · évolution':''),evo:!!ng.evo},ng.slot,ng.name.trim()||'Mandat '+(ng.slot+1))};
  bindM();
 }
 function loadSlot(i){const s=loadSlots()[i];if(!s)return menu();S=s.S;migrate();shell(true);
