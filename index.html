@@ -671,10 +671,26 @@ function genDil(){
   ev:R(.9,.99),guilty:true,circ:[],exp:x.g,fact:x.t,vict:x.v,dmg:x.d||0,itt:x.itt||0,dead:x.dead,lieu:pick(LIEU.pet),when:`un ${pick(['lundi','mardi','jeudi','samedi'])} vers ${RI(0,23)} h`,
   proof:'aveux complets',quote:x.q,req:label(x.g+R(0,1.2))+' : '+x.con,def:'la relaxe : '+x.pro,no:++S.num};
 }
+// Circonstances du jour : certaines affaires tombent plus souvent selon la situation de la ville
+const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const EVC={attentat:['terro','armes','lynch'],crise:['vol','camb','escro','noir','recel'],manif:['outrage','agrpol','tag'],emeutes:['incendie','tag','agrpol','rixe'],epid:['escro','phishing'],
+ inond:['camb','vol','assur'],festival:['ivresse','vol','stup','agsex'],cyber:['pirate','phishing','usurp'],scandale:['corrup','detour'],blackout:['camb','vol','cuivre','voiture'],
+ tour:['vol','ivresse','contref'],elections:['fake','corrup','outrage'],amnistie:['vol','camb','stup']};
+function circs(){const e=S.evT&&EVT.find(x=>x.id===S.evT),j=S.day%7;
+ return[[e&&EVC[e.id],2.5,e&&`Après l'événement « ${e.t} »`],
+  [(j===6||j===0)&&['ivresse','rixe','route','vitesse','rodeo','incivil','tag'],1.8,(j?'Samedi':'Dimanche')+' : alcool, rixes et rodéos'],
+  [S.shops<640*sz()*.9&&['vol','camb','escro','recel','noir'],1.6,'Commerces en crise : vols et escroqueries'],
+  [S.tour>18000*sz()*1.15&&['vol','contref','escro','ivresse'],1.4,'Afflux de touristes : pickpockets et arnaques'],
+  [pop()>capNow()&&['vol','camb','stup','voiture'],1.4,'Prison saturée : des détenus sortent plus tôt et récidivent'],
+  [S.opinion<35&&['outrage','agrpol','lynch','tag'],1.6,'Défiance envers la justice : outrages et justice expéditive']].filter(x=>x[0])}
+// poids d'une affaire : fréquence de base × (taux actuel / normale)² × circonstances
+const weight=(c,r,cs)=>Math.sqrt(c.base)*(.6+c.g/10)*clamp(r/c.base,.2,4)**2*cs.reduce((m,x)=>x[0].includes(c.id)?m*x[1]:m,1);
+{const t={id:'t',base:100,g:0};console.assert(weight(t,160,[])>2.5*weight(t,100,[])&&weight(t,100,[[['t'],2]])===2*weight(t,100,[]),'weight()')}
 function genCase(fid){
  if(!fid&&Math.random()<.14)return genDil();
  let c=BY[fid];
- if(!c){const ws=CR.map(c=>unl(c)?Math.sqrt(S.rate[c.id])*(.6+c.g/10):0);
+ const cs=circs();
+ if(!c){const ws=CR.map(c=>unl(c)?weight(c,S.rate[c.id],cs):0);
   let r=Math.random()*ws.reduce((a,b)=>a+b),i=0;while((r>ws[i]||!ws[i])&&i<ws.length-1){r-=ws[i];i++}c=CR[i]}
  const sc=pick(c.sc),f=!c.male&&Math.random()<.3,e=f?'e':'',age=RI(c.age[0],c.age[1]);
  const prof=age<19&&!c.col?pick(['lycéen'+(f?'ne':''),'apprenti'+e,'sans emploi']):c.col&&sc[0].includes(',')?sc[0].split(',')[0]:pick(c.col?PCOL:PPOP);
@@ -688,14 +704,15 @@ function genCase(fid){
  if(remorse){circ.push('Exprime des remords');mod-=.5}
  const xs=XC.filter(x=>x.on.includes(c.id));if(xs.length&&Math.random()<.6){const x=pick(xs);circ.push(x.t);mod+=x.m}
  if(dmg>1e5)mod+=.8;if(dmg>1e6)mod+=.7;if(itt>20)mod+=.6;
- const exp=clamp(c.g+mod,.5,11);
+ const exp=clamp(c.g+mod,.5,11),rt=S.rate[c.id]/c.base,why=cs.filter(x=>x[0].includes(c.id)).map(x=>x[2]);
+ if(rt>=1.2)why.push(`${c.n} : +${Math.round(rt*100-100)} % au-dessus de la normale en ville`);
  return{c,f,e,name:pick(f?FN.f:FN.m)+' '+pick(LN),age,prof,sit:SIT(e),rec,ev,guilty:Math.random()<ev,circ,exp,
-  fact:fact.replace('{m}',eur(dmg)).replace(/\{e\}/g,e),vict:sc[1].replace('{a}',RI(19,86)),dmg,itt,dead,pub:!!sc[6],
-  lieu:pick(LIEU[c.fam]),when:c.col?`de ${2026-RI(2,7)} à 2026`:`un ${pick(['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'])} vers ${RI(0,23)} h`,
+  fact:fact.replace('{m}',eur(dmg)).replace(/\{e\}/g,e),vict:sc[1].replace('{a}',RI(19,86)),dmg,itt,dead,pub:!!sc[6],why,
+  lieu:pick(LIEU[c.fam]),when:c.col?`de ${2026-RI(2,7)} à 2026`:why.length&&!why[0].includes('normale')?`la nuit dernière vers ${RI(0,5)} h`:`un ${pick(['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'])} vers ${RI(0,23)} h`,
   proof:ev<.6?pick(PROOFW):pick(c.fam==='num'?PROOFN:c.col||c.fam==='arg'?PROOFC:PROOF),quote:sc[5]!==undefined&&sc[5]!==''?sc[5]:pick(c.col?Q.col:c.fam==='vio'||c.fam==='grave'?Q.vio:Q.pop),
   req:label(clamp(exp+R(0,1.6),.8,11.5)),def:ev<.6?'la relaxe, faute de preuves':label(clamp(exp-R(1,3),0,11)),no:++S.num};
 }
-function newDay(){S.dayS=[];const e=rollEvent();if(e){S.ev={id:e.id};return eventView()}cases()}
+function newDay(){S.dayS=[];const e=rollEvent();S.evT=e&&e.id;if(e){S.ev={id:e.id};return eventView()}cases()}
 function cases(){const f=S.force;S.force=null;S.cases=Array.from({length:S.cfg.per},(_,i)=>genCase(i?0:(f&&unl(BY[f])?f:0)));S.idx=0;caseView()}
 function sched(d,type,k,conv){S.events.push({day:S.day+d-1,type,k,conv})}
 
@@ -750,7 +767,7 @@ function caseView(){
  const harm=[k.dmg?eur(k.dmg):'',k.itt?k.itt+' jours d\'ITT':'',k.dead?'victime décédée':''].filter(Boolean).join(' · ')||'aucun préjudice chiffré';
  const ln=!k.dil&&LINK[k.c.id]?`<p class="hint">Effet domino : la clémence ici encourage aussi ${LINK[k.c.id].map(i=>BY[i].n.toLowerCase()).join(' et ')}.</p>`:k.dil?`<p class="hint">Cas de conscience : la loi est claire, l'opinion beaucoup moins. Une relaxe peut créer un précédent.</p>`:'';
  const cls=k.dil?' dil':k.c.id==='incivil'?' abs':k.c.fam==='grave'?' grave':'';
- $('#stage').innerHTML=`<article class="paper">${scene(SCN[k.c.fam]||'court')}<div class="dhead"><span>Affaire n° 2026-${k.no} · audience ${S.idx+1}/${S.cfg.per}</span><span class="tag${cls}">${k.c.n}</span></div>
+ $('#stage').innerHTML=`<article class="paper">${scene(SCN[k.c.fam]||'court')}<div class="dhead"><span>Affaire n° 2026-${k.no} · audience ${S.idx+1}/${S.cfg.per} · ${JOURS[S.day%7]}</span><span class="tag${cls}">${k.c.n}</span></div>
  <h2>${k.name}</h2><p class="who">${k.age} ans · ${k.prof} · ${k.sit}</p>
  <p class="facts">L'accusé${k.e} ${k.fact}.</p>
  <dl class="meta"><dt>Victime</dt><dd>${k.vict}</dd><dt>Préjudice</dt><dd>${harm}</dd>
@@ -758,7 +775,7 @@ function caseView(){
  <dt>Casier</dt><dd>${k.rec?k.rec+' condamnation'+(k.rec>1?'s':'')+' antérieure'+(k.rec>1?'s':''):'Casier vierge'}</dd>
  <dt>Preuves</dt><dd><span class="ev"><i style="width:${Math.round(k.ev*100)}%"></i></span>${evl} : ${k.proof}</dd>
  ${k.circ.length?`<dt>Contexte</dt><dd>${k.circ.join(' · ')}</dd>`:''}</dl>
- ${k.quote?`<p class="quote">À la barre : « ${k.quote} »</p>`:''}${ln}
+ ${k.quote?`<p class="quote">À la barre : « ${k.quote} »</p>`:''}${k.why&&k.why.length?`<p class="hint">Pourquoi cette affaire aujourd'hui : ${k.why.join(' · ')}.</p>`:''}${ln}
  <div class="pleas"><div><h4>Le procureur requiert</h4><p>${k.req}.</p></div><div><h4>La défense demande</h4><p>${k.def}.</p></div></div></article>
  <div class="bench"><h3>Votre jugement</h3><p class="note" style="margin:0">Cumulez les peines. Rien de coché = relaxe.</p><div id="sans"></div>
  <div class="sum" id="sum"></div><button class="go" id="go"></button></div>`;
