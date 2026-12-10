@@ -10,184 +10,192 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tribunal">
 <title>Tribunal de Valbrume</title>
-<meta name="claude:search" content="Jeu de gestion où l'on préside le tribunal d'une ville : on lit des dossiers détaillés (accusé, victime, préjudice, preuves, lieu), on choisit relaxe, amende, TIG, sursis, prison ou perpétuité, avec saisie des avoirs, et la criminalité, les prix de l'immobilier, les commerces et le tourisme réagissent aux verdicts. Délits de rue, crimes violents, détournements de fonds, corruption, incivilités absurdes et cas de conscience. Ambiance salle d'audience en bois sombre avec tampons rouges, proche de Papers, Please.">
+<meta name="claude:search" content="Jeu de gestion où l'on préside le tribunal d'une ville : on lit des dossiers (incivilités, vols, fraudes, violences, viols, meurtres, terrorisme), on compose la peine et chaque verdict reçoit une note de justesse. Des événements comme attentats, crises, émeutes ou coup d'État bousculent la partie. Ambiance salle d'audience en bois sombre, dossiers papier et tampons rouges, avec barres de réussite colorées, graphes jour par jour, images d'ambiance et historique des parties terminées.">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE: grave, theatrical courtroom; short verdicts, newspaper reactions, a dash of absurd humour
 IDEA: a judge's bench at night — case files on walnut, red ink stamps, the city's ledger
 PICTURE: the paper dossier on the bench is the board; the ledger shows the city reacting
 COLOUR/TYPE: walnut #1b130e, paper #efe5cf, stamp red #c42a20, brass #c8a04a; Cinzel titles, Spectral files, Source Sans UI
-LAYOUT: stats strip, dossier + bench centre, ledger at right; stacks under 860px */
-:root{color-scheme:dark;--bg:#1b130e;--wood:#2a1d15;--line:#4a3626;--paper:#efe5cf;--pink:#241a12;--ink:#f3ead8;--mut:#b8a68c;--red:#c42a20;--brass:#c8a04a;--good:#7cc47f;--bad:#ef6a5e}
+LAYOUT: compact meters strip, dossier + bench centre, ledger at right; stacks under 860px */
+:root{color-scheme:dark;--bg:#1b130e;--sf:#2a1d15;--sf2:#1f1610;--line:#4a3626;--paper:#efe5cf;--pink:#241a12;--brown:#6b5a45;--ink:#f3ead8;--mut:#b8a68c;--red:#c42a20;--acc:#c8a04a;--good:#7cc47f;--warn:#e0a84a;--bad:#ef6a5e;--plot:#8a2a1f}
+/* sur le papier, les couleurs de réussite foncent pour rester lisibles */
+.paper,.sum,.pop{--good:#2d6a33;--warn:#9a6400;--bad:#b3261e;--mut:#6b5a45;--line:#c9b791}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(1200px 600px at 50% -10%,#3b2a1e,transparent),var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(1200px 600px at 50% -10%,#3b2a1e,transparent),var(--bg);color:var(--ink);font:15px/1.45 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,h3,h4{font-family:Cinzel,Georgia,serif;line-height:1.1;margin:0;text-wrap:balance}
-button{font:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html.noanim *{animation:none!important;transition:none!important}
+html.big .paper{font-size:17px}html.big .facts{font-size:20px}html.big .tg{font-size:16px}
+html.nohint .hint{display:none}html.nogauge .aid{display:none}
+.top{padding:8px max(3vw,10px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);max-width:1200px;margin:0 auto}
+.brand{display:flex;gap:8px;align-items:center}
+.brand h1{font-size:19px;color:var(--acc)}
+.brand small{display:none}
+.hr{display:flex;gap:6px;align-items:stretch;flex:1 1 520px;justify-content:flex-end}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;flex:1;max-width:720px}
+.stats:empty{display:none}
+@media(max-width:600px){.top{position:relative;padding-top:6px}.hr{flex-basis:100%}.stats{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}.mb{position:absolute;top:4px;right:max(3vw,10px);min-height:36px;padding:0 14px}.brand{min-height:36px}}
+.mt{background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+.mt span{display:block;font-size:11px;color:var(--mut)}
+.mt b{display:block;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m,.sbar{height:4px;background:#1a120d;border-radius:2px;overflow:hidden;margin-top:3px}
+.sbar{height:8px;border-radius:4px;margin-top:4px}
+.paper .sbar,.pop .sbar{background:#d6c7a8}
+.m i,.sbar i{display:block;height:100%;width:var(--w);background:var(--c);transition:width .4s}
+.mb{min-height:44px;border-radius:8px;border:1px solid var(--acc);background:var(--bg);color:var(--acc);font-weight:700;padding:0 14px}
+.ok{color:var(--good)}.wa{color:var(--warn)}.ko{color:var(--bad)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:12px max(3vw,10px) 32px;max-width:1200px;margin:0 auto;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.wrap.solo{grid-template-columns:minmax(0,760px);justify-content:center}.wrap.solo .ledger{display:none}
+.paper{background:var(--paper);color:var(--pink);border-radius:6px;box-shadow:0 14px 34px #0009,inset 0 0 60px #c9b48a55;padding:clamp(14px,2.5vw,22px);position:relative;font-family:Spectral,Georgia,serif;animation:drop .3s ease-out}
+@keyframes drop{from{transform:translateY(-8px) rotate(-.5deg);opacity:0}}
+.scene{display:block;width:100%;height:56px;border-radius:4px;margin:0 0 10px}
+.paper h2{font-size:clamp(20px,3.4vw,27px);margin:4px 0}
+.paper h3{font-size:14px;margin:12px 0 6px}
+.who{font:600 14px "Source Sans 3",sans-serif;color:var(--brown);margin:0 0 8px}
+.dhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font:600 12px "Source Sans 3",sans-serif;color:var(--brown)}
+.tag{background:var(--pink);color:var(--paper);padding:1px 9px;border-radius:99px}
+.tag.dil{background:#5b3a8a}.tag.abs{background:#2d6a33}.tag.grave{background:#8a2a1f}
+.facts{font-size:17px;margin:0 0 10px}
+.meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0 0 10px;font-size:15px}
+.meta dt{font:600 12px "Source Sans 3",sans-serif;color:var(--brown);padding-top:3px}
+.meta dd{margin:0}
+.ev{display:inline-block;width:80px;height:7px;background:#d6c7a8;border-radius:9px;vertical-align:middle;margin-right:6px;overflow:hidden}
+.ev i{display:block;height:100%;background:var(--pink)}
+.quote{font-style:italic;font-size:17px;border-left:3px solid #8a2a1f;padding:0 0 0 10px;margin:0 0 10px}
+.hint{font:13px "Source Sans 3",sans-serif;background:#e2d4b4;border-radius:6px;padding:6px 9px;margin:0 0 10px}
+.pleas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;border-top:1px dashed #a8936f;padding-top:10px}
+.pleas h4{font-size:12px;color:#8a2a1f;margin-bottom:2px}
+.pleas p{margin:0;font-style:italic}
+.bench{background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.bench h3{font-size:16px;color:var(--acc);margin-bottom:8px}
+.go{margin-top:10px;width:100%;min-height:46px;border:0;border-radius:8px;background:var(--red);color:#fff;font:800 16px Cinzel,serif;letter-spacing:.02em}
+.go:disabled{opacity:.4;cursor:not-allowed}
+.go.alt{background:var(--acc);color:var(--bg)}
+.go small{display:block;font:600 12px "Source Sans 3",sans-serif;letter-spacing:0;opacity:.85}
+.stamp{position:absolute;right:clamp(12px,3vw,24px);top:clamp(12px,3vw,20px);font:800 clamp(18px,3.5vw,26px) Cinzel,serif;color:var(--red);border:4px solid var(--red);padding:3px 12px;border-radius:6px;transform:rotate(-9deg);opacity:.88;animation:stamp .3s cubic-bezier(.3,1.6,.6,1)}
+.stamp.free{color:#2d6a33;border-color:#2d6a33}
+@keyframes stamp{from{transform:rotate(-9deg) scale(2.2);opacity:0}}
+.sent{font-size:17px;font-weight:600;margin:0 0 10px;max-width:70%}
+@media(max-width:520px){.sent{max-width:100%;margin-top:44px}}
+.react{list-style:none;padding:0;margin:0 0 10px}
+.react li{padding:5px 0;border-top:1px dashed #b9a580}
+.react b{font:700 12px "Source Sans 3",sans-serif;color:#8a2a1f;margin-right:6px}
+.fx{display:flex;flex-wrap:wrap;gap:5px;font-family:"Source Sans 3",sans-serif}
+.chip{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:#d9cbad}
+.chip.g{background:#cfe6c6;color:#1f4d23}.chip.b{background:#f3cdc6;color:#7a1f16}
+.mast{font:800 clamp(22px,4.5vw,32px) Cinzel,serif;text-align:center;border-bottom:3px double var(--pink);padding-bottom:4px}
+.date{text-align:center;font:600 12px "Source Sans 3",sans-serif;color:var(--brown);margin:4px 0 10px}
+.heads{padding-left:18px;margin:0 0 12px}.heads li{margin:3px 0}
+table{width:100%;border-collapse:collapse;font:14px "Source Sans 3",sans-serif}
+th,td{padding:5px 4px;border-bottom:1px solid #c9b791;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:11px;color:var(--brown)}
+.up{color:#b3261e;font-weight:700}.dn{color:#2d6a33;font-weight:700}
+.acts{display:grid;gap:6px}
+.act{text-align:left;min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--sf2);color:var(--ink);padding:8px 10px;display:flex;justify-content:space-between;gap:10px}
+.act small{display:block;color:var(--mut);font-size:12px}
+.act b{white-space:nowrap}
+.act[aria-pressed=true]{border-color:var(--acc);background:#3a2a1f}
+.act:disabled{opacity:.45;cursor:not-allowed}
+.gh{font:700 12px "Source Sans 3",sans-serif;color:var(--mut);margin:10px 0 4px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px}
+.sn{border:1px solid var(--line);border-radius:8px;background:var(--sf2)}
+.sn.on{border-color:var(--acc);background:#33251b}
+.sn.ab{border-color:#6b2a22}.sn.ab.on{background:#4a1d18;border-color:var(--red)}
+.tg{width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:6px 10px;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.2;font-size:14px}
+.tg small{display:block;color:var(--mut);font-size:11.5px}
+.tg::after{content:"+";flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--mut)}
+.tg[aria-pressed=true]::after{content:"✓";background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.pr{padding:0 10px 8px}
+.pr label{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.pr label b{color:var(--ink)}
+.pr input{width:100%;accent-color:var(--acc);height:28px}
+.sum{margin-top:10px;background:var(--paper);color:var(--pink);border-radius:8px;padding:10px 12px;font-family:Spectral,serif}
+.sum ul,.plist{margin:6px 0 0;padding-left:20px}.sum p{margin:6px 0 0}
+.plist{font-size:16px;margin:0 0 10px}
+.sh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:14px}
+.gauge{position:relative;height:10px;background:#d6c7a8;border-radius:5px;margin:6px 0}
+.gauge .zone{position:absolute;top:0;bottom:0;background:var(--good);opacity:.5;border-radius:5px}
+.gauge i{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;background:var(--pink);border-radius:2px;transition:left .3s}
+.note{font-size:12px;color:var(--mut);margin:8px 0 0}
+.score{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font:600 14px "Source Sans 3",sans-serif;margin-top:12px}
+.grade{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.grade>b{font:800 42px/1 Cinzel,serif;width:44px;text-align:center}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:6px 0 12px}
+.ch{margin:0;background:#e2d4b4;border-radius:6px;padding:8px;font-family:"Source Sans 3",sans-serif}
+.ch figcaption{display:flex;justify-content:space-between;font-size:12px;color:var(--brown)}
+.ch figcaption b{color:var(--pink);font-variant-numeric:tabular-nums}
+.ch svg{display:block;width:100%;height:auto;margin-top:4px}
+.ch .ref{stroke:#a8936f;stroke-dasharray:3 3}
+.ch small{display:block;margin-top:2px;font-size:11px}
+.mlist{display:grid;gap:8px;max-width:420px}
+.mbtn{min-height:44px;border-radius:8px;border:1px solid #b9a580;background:#e3d5b8;color:var(--pink);font:700 15px "Source Sans 3",sans-serif;padding:6px 14px}
+.mbtn.dark,.mbtn.more{background:var(--sf2);color:var(--ink);border-color:var(--line)}
+.mbtn.danger{color:var(--bad);border-color:#6b2a22}
+.mbtn.more{width:100%;margin-top:8px;font-size:13px;color:var(--mut)}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.sgrid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:10px}
+.dcard{text-align:left;min-height:56px;border-radius:8px;border:1px solid var(--line);background:var(--sf2);color:var(--ink);padding:8px 10px;line-height:1.2}
+.dcard small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.dcard[aria-pressed=true]{border-color:var(--acc);background:#3a2a1f;box-shadow:inset 0 0 0 1px var(--acc)}
+.knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 14px;margin-top:10px}
+.knobs .pr{padding:0}
+.dchips{display:flex;flex-wrap:wrap;gap:5px}
+.dchip{min-height:44px;min-width:56px;border-radius:99px;border:1px solid var(--line);background:var(--sf2);color:var(--ink);font-weight:700;padding:4px 12px}
+.dchip[aria-pressed=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.kv2{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut);padding:3px 0;border-bottom:1px solid var(--line)}.kv2 b{color:var(--ink)}
+.inp{width:100%;min-height:44px;font:16px "Source Sans 3",sans-serif;border-radius:8px;border:1px solid var(--line);background:#120c08;color:var(--ink);padding:6px 10px}
+.row2{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.row2>*{flex:1 1 160px;margin-top:0}
+.slots{display:grid;gap:8px}
+.slot{border:1px solid var(--line);border-radius:10px;background:var(--sf2);padding:10px 12px;display:grid;gap:8px}
+.slot b{font-size:16px}.slot small{display:block;color:var(--mut);font-size:12px}
+.sa{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sa>*{flex:1 1 120px;margin-top:0;min-height:44px}.sa .go{font-size:14px}
+.warnt{color:var(--bad);font-weight:600;flex-basis:100%}
+.hr1{cursor:pointer}.hr1:hover{background:#e2d4b4}
+.lnk{background:none;border:0;padding:6px 0;color:#8a2a1f;font-weight:700;text-align:left;text-decoration:underline}
+.pop{width:min(560px,94vw);max-height:88vh;overflow:auto;padding:0;border:0;border-radius:8px;background:var(--paper);color:var(--pink);box-shadow:0 20px 50px #000c;font-family:Spectral,Georgia,serif}
+.pop>div{padding:16px}.pop h2{font-size:21px;margin-bottom:10px}
+.pop::backdrop{background:#0d0907cc}
+@media(max-width:600px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}.ch figcaption{flex-wrap:wrap}}
+.ledger{background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:12px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;font-size:13px}
+@media(max-width:860px){.ledger{position:static;max-height:none}}
+.ledger h3{font-size:15px;color:var(--acc);margin:12px 0 4px}
+.ledger h3:first-child{margin-top:0}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}
+.kv b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ix{display:flex;align-items:baseline;gap:8px}
+.ix b{font:800 28px Cinzel,serif}
+.ix span{font-size:12px;color:var(--mut)}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:7px 0;display:flex;justify-content:space-between;gap:8px;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--acc);margin-right:4px}
+details[open] summary::before{content:"▾"}
+summary span:first-of-type{flex:1}
+.row{padding:4px 0 4px 12px}
+.row .l{display:flex;justify-content:space-between;gap:8px}
+.row .l b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:5px;background:#1a120d;border-radius:9px;margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;transition:width .5s}
+.d{font-size:11px;margin-left:6px}
+.d.up{color:var(--bad)}.d.dn{color:var(--good)}
 </style></head><body>
 
-<style>
-.top{padding:14px max(4vw,14px) 12px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);max-width:1240px;margin:0 auto}
-.brand{display:flex;gap:12px;align-items:center}
-.brand h1{font-size:clamp(20px,3.2vw,28px);color:var(--brass)}
-.brand small{display:block;color:var(--mut);font-size:13px}
-.stats{display:flex;flex-wrap:wrap;gap:8px}
-.st{background:var(--wood);border:1px solid var(--line);border-radius:10px;padding:5px 10px;min-width:86px}
-.st b{display:block;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.st span{font-size:12px;color:var(--mut)}
-.st.warn b{color:var(--bad)}
-.hr{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
-.mb{min-height:44px;border-radius:10px;border:1px solid var(--brass);background:none;color:var(--brass);font-weight:700;padding:0 16px}
-html.noanim *{animation:none!important;transition:none!important}
-html.big .paper{font-size:18px}html.big .facts{font-size:21px}html.big .meta{font-size:18px}html.big .tg{font-size:17px}html.big .tg small,html.big .note{font-size:14px}
-html.nohint .hint{display:none}html.nogauge .sh,html.nogauge .gauge{display:none}
-</style>
 <header class="top">
  <div class="brand">
-  <svg width="42" height="42" viewBox="0 0 40 40" fill="none" stroke="#c8a04a" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 6v28M12 34h16M7 11h26"/><path d="M7 11 2 22h10zM33 11l-5 11h10z" fill="#c8a04a33"/><circle cx="20" cy="6" r="2.2" fill="#c8a04a"/></svg>
+  <svg width="28" height="28" viewBox="0 0 40 40" fill="none" stroke="#c8a04a" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 6v28M12 34h16M7 11h26"/><path d="M7 11 2 22h10zM33 11l-5 11h10z" fill="#c8a04a33"/><circle cx="20" cy="6" r="2.2" fill="#c8a04a"/></svg>
   <div><h1>Tribunal de Valbrume</h1><small>Vous présidez. La ville vous regarde.</small></div>
  </div>
  <div class="hr"><div class="stats" id="stats"></div><button class="mb" id="mb" hidden>Menu</button></div>
 </header>
 
-<style>
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;padding:20px max(4vw,14px) 48px;max-width:1240px;margin:0 auto;align-items:start}
-@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
-.paper{background:var(--paper);color:var(--pink);border-radius:6px;box-shadow:0 18px 40px #0009,inset 0 0 60px #c9b48a55;padding:clamp(18px,3vw,30px);position:relative;font-family:Spectral,Georgia,serif;animation:drop .35s ease-out}
-@keyframes drop{from{transform:translateY(-10px) rotate(-.6deg);opacity:0}}
-.paper h2{font-size:clamp(24px,4vw,34px);margin:6px 0 4px}
-.who{font:600 15px "Source Sans 3",sans-serif;color:#6b5a45;margin:0 0 12px}
-.dhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font:600 13px "Source Sans 3",sans-serif;color:#6b5a45}
-.tag{background:#241a12;color:var(--paper);padding:2px 10px;border-radius:99px}
-.tag.dil{background:#5b3a8a}.tag.abs{background:#2d6a33}
-.facts{font-size:18px;margin:0 0 14px}
-.meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 14px;font-size:16px}
-.meta dt{font:600 13px "Source Sans 3",sans-serif;color:#6b5a45;padding-top:3px}
-.meta dd{margin:0}
-.ev{display:inline-block;width:90px;height:8px;background:#d6c7a8;border-radius:9px;vertical-align:middle;margin-right:8px;overflow:hidden}
-.ev i{display:block;height:100%;background:#241a12}
-.quote{font-style:italic;font-size:18px;border-left:3px solid #8a2a1f;padding:2px 0 2px 12px;margin:0 0 14px}
-.hint{font:14px "Source Sans 3",sans-serif;background:#e2d4b4;border-radius:6px;padding:8px 10px;margin:0 0 14px}
-.pleas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;border-top:1px dashed #a8936f;padding-top:14px}
-.pleas h4{font-size:13px;color:#8a2a1f;margin-bottom:2px}
-.pleas p{margin:0;font-style:italic}
-.bench{background:var(--wood);border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:16px}
-.bench h3{font-size:18px;color:var(--brass);margin-bottom:12px}
-.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media(max-width:480px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.opt{min-height:48px;border-radius:8px;border:1px solid var(--line);background:#1f1610;color:var(--ink);padding:8px;line-height:1.15}
-.opt small{display:block;color:var(--mut);font-size:12px}
-.opt[aria-pressed=true]{background:var(--paper);color:var(--pink);border-color:var(--brass)}
-.opt[aria-pressed=true] small{color:#6b5a45}
-.sub{margin-top:14px}
-.sub label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px}
-.sub input[type=range]{width:100%;accent-color:var(--brass);height:32px}
-.chk{display:flex;gap:10px;align-items:center;margin-top:12px;min-height:44px;background:#1f1610;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
-.chk input{width:22px;height:22px;accent-color:var(--brass)}
-.chk small{display:block;color:var(--mut)}
-.go{margin-top:16px;width:100%;min-height:52px;border:0;border-radius:8px;background:var(--red);color:#fff;font:800 17px Cinzel,serif;letter-spacing:.02em}
-.go:disabled{opacity:.4;cursor:not-allowed}
-.go.alt{background:var(--brass);color:#1b130e}
-.stamp{position:absolute;right:clamp(12px,4vw,34px);top:clamp(14px,4vw,30px);font:800 clamp(20px,4vw,30px) Cinzel,serif;color:var(--red);border:4px solid var(--red);padding:4px 14px;border-radius:6px;transform:rotate(-9deg);opacity:.88;animation:stamp .3s cubic-bezier(.3,1.6,.6,1)}
-.stamp.free{color:#2d6a33;border-color:#2d6a33}
-@keyframes stamp{from{transform:rotate(-9deg) scale(2.2);opacity:0}}
-.sent{font-size:19px;font-weight:600;margin:0 0 12px;max-width:70%}
-@media(max-width:520px){.sent{max-width:100%;margin-top:44px}}
-.react{list-style:none;padding:0;margin:0 0 14px}
-.react li{padding:6px 0;border-top:1px dashed #b9a580}
-.react b{font:700 13px "Source Sans 3",sans-serif;color:#8a2a1f;margin-right:6px}
-.fx{display:flex;flex-wrap:wrap;gap:6px;font-family:"Source Sans 3",sans-serif}
-.chip{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:#d9cbad}
-.chip.g{background:#cfe6c6;color:#1f4d23}.chip.b{background:#f3cdc6;color:#7a1f16}
-.mast{font:800 clamp(24px,5vw,40px) Cinzel,serif;text-align:center;border-bottom:3px double #241a12;padding-bottom:6px}
-.date{text-align:center;font:600 13px "Source Sans 3",sans-serif;color:#6b5a45;margin:6px 0 14px}
-.heads{padding-left:18px;margin:0 0 16px}.heads li{margin:4px 0}
-.paper h3{font-size:15px;margin:14px 0 6px}
-table{width:100%;border-collapse:collapse;font:15px "Source Sans 3",sans-serif}
-th,td{padding:6px 4px;border-bottom:1px solid #c9b791;text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left;white-space:normal}
-th{font-size:12px;color:#6b5a45}
-.up{color:#b3261e;font-weight:700}.dn{color:#2d6a33;font-weight:700}
-.acts{display:grid;gap:8px}
-.act{text-align:left;min-height:52px;border-radius:8px;border:1px solid var(--line);background:#1f1610;color:var(--ink);padding:10px 12px;display:flex;justify-content:space-between;gap:10px}
-.act small{display:block;color:var(--mut)}
-.act b{white-space:nowrap}
-.act[aria-pressed=true]{border-color:var(--brass);background:#3a2a1f}
-.act:disabled{opacity:.45;cursor:not-allowed}
-.gh{font:700 13px "Source Sans 3",sans-serif;color:var(--mut);margin:14px 0 6px}
-.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
-.sn{border:1px solid var(--line);border-radius:8px;background:#1f1610}
-.sn.on{border-color:var(--brass);background:#33251b}
-.tg{width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:10px 12px;min-height:48px;display:flex;justify-content:space-between;align-items:center;gap:10px;line-height:1.2}
-.tg small{display:block;color:var(--mut);font-size:12px}
-.tg::after{content:"+";flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--mut)}
-.sn.ab{border-color:#6b2a22}.sn.ab.on{background:#4a1d18;border-color:var(--red)}
-.tg[aria-pressed=true]::after{content:"✓";background:var(--brass);color:#1b130e;border-color:var(--brass)}
-.pr{padding:0 12px 10px}
-.pr label{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}
-.pr label b{color:var(--ink)}
-.pr input{width:100%;accent-color:var(--brass);height:30px}
-.sum{margin-top:16px;background:var(--paper);color:var(--pink);border-radius:8px;padding:12px 14px;font-family:Spectral,serif}
-.sum ul,.plist{margin:6px 0 0;padding-left:20px}.sum p{margin:6px 0 0}
-.plist{font-size:17px;margin:0 0 14px}
-.gauge{height:8px;background:#d6c7a8;border-radius:9px;overflow:hidden;margin-top:6px}
-.gauge i{display:block;height:100%;background:linear-gradient(90deg,#2d6a33,#c8a04a,#c42a20);transition:width .3s}
-.note{font-size:13px;color:var(--mut);margin:10px 0 0}
-.wrap.solo{grid-template-columns:minmax(0,820px);justify-content:center}.wrap.solo .ledger{display:none}
-.hero{display:block;width:100%;height:auto;max-height:180px;margin:4px 0 18px}
-.mlist{display:grid;gap:10px;max-width:440px}
-.go small{display:block;font:600 13px "Source Sans 3",sans-serif;letter-spacing:0;opacity:.85}
-.mbtn{min-height:50px;border-radius:8px;border:1px solid #b9a580;background:#e3d5b8;color:var(--pink);font:700 16px "Source Sans 3",sans-serif;padding:8px 16px}
-.mbtn.dark{background:#1f1610;color:var(--ink);border-color:var(--line)}
-.mbtn.danger{color:var(--bad);border-color:#6b2a22}
-.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.sgrid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:12px}
-.dcard{text-align:left;min-height:64px;border-radius:8px;border:1px solid var(--line);background:#1f1610;color:var(--ink);padding:10px 12px;line-height:1.2}
-.dcard small{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
-.dcard[aria-pressed=true]{border-color:var(--brass);background:#3a2a1f;box-shadow:inset 0 0 0 1px var(--brass)}
-.knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 16px;margin-top:14px}
-.knobs .pr{padding:0}
-.dchips{display:flex;flex-wrap:wrap;gap:6px}
-.dchip{min-height:44px;min-width:64px;border-radius:99px;border:1px solid var(--line);background:#1f1610;color:var(--ink);font-weight:700;padding:6px 14px}
-.dchip[aria-pressed=true]{background:var(--brass);color:#1b130e;border-color:var(--brass)}
-.kv2{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);padding:4px 0;border-bottom:1px solid var(--line)}.kv2 b{color:var(--ink)}
-.inp{width:100%;min-height:46px;font:16px "Source Sans 3",sans-serif;border-radius:8px;border:1px solid var(--line);background:#120c08;color:var(--ink);padding:8px 12px}
-.inp:focus-visible{outline:3px solid var(--brass)}
-.row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.row2>*{flex:1 1 160px;margin-top:0}
-.slots{display:grid;gap:10px}
-.slot{border:1px solid var(--line);border-radius:10px;background:#1f1610;padding:12px 14px;display:grid;gap:10px}
-.slot b{font-size:17px}.slot small{display:block;color:var(--mut);font-size:13px}
-.sa{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sa>*{flex:1 1 120px;margin-top:0;min-height:46px}.sa .go{font-size:15px}
-.warnt{color:var(--bad);font-weight:600;flex-basis:100%}
-</style>
 <main class="wrap">
  <section id="stage" aria-live="polite"></section>
 
-<style>
-.ledger{background:var(--wood);border:1px solid var(--line);border-radius:10px;padding:16px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
-@media(max-width:860px){.ledger{position:static;max-height:none}}
-.ledger h3{font-size:16px;color:var(--brass);margin:14px 0 6px}
-.ledger h3:first-child{margin-top:0}
-.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
-.kv b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ix{display:flex;align-items:baseline;gap:8px}
-.ix b{font:800 34px Cinzel,serif}
-.ix span{font-size:13px;color:var(--mut)}
-details{border-top:1px solid var(--line)}
-summary{cursor:pointer;padding:9px 0;display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:14px;list-style:none}
-summary::-webkit-details-marker{display:none}
-summary::before{content:"▸";color:var(--brass);margin-right:4px}
-details[open] summary::before{content:"▾"}
-summary span:first-of-type{flex:1}
-.row{padding:5px 0 5px 12px}
-.row .l{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
-.row .l b{font-variant-numeric:tabular-nums;white-space:nowrap}
-.bar{height:5px;background:#1a120d;border-radius:9px;margin-top:4px;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:9px;transition:width .5s}
-.d{font-size:12px;margin-left:6px}
-.d.up{color:var(--bad)}.d.dn{color:var(--good)}
-</style>
  <aside class="ledger" id="city" aria-label="Registre de la ville"></aside>
 </main>
 
@@ -199,8 +207,8 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), fmt=n=>Math.round(n).toLocaleStr
 const eur=n=>n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' M€':fmt(n)+' €';
 const AM=[300,1000,5000,20000,100000,1000000];
 
-const FAM=[['pet','Petits délits & incivilités'],['bien','Atteintes aux biens'],['vio','Violences'],['rue','Drogue & route'],['arg','Argent & cols blancs'],['num','Numérique & cyber'],['env','Environnement & animaux']];
-const C=(id,fam,n,g,base,age,col,sc)=>({id,fam,n,g,base,age,col,sc});
+const FAM=[['pet','Petits délits & incivilités'],['bien','Atteintes aux biens'],['vio','Violences'],['grave','Crimes graves'],['rue','Drogue & route'],['arg','Argent & cols blancs'],['num','Numérique & cyber'],['env','Environnement & animaux']];
+const C=(id,fam,n,g,base,age,col,sc,male)=>({id,fam,n,g,base,age,col,sc,male});
 // scénario : [faits, victime, préjudice min, max, ITT max (-1 = décès), citation, fonds publics]
 const CR=[
  C('vol','pet',"Vols à l'étalage",1.5,140,[16,45],0,[
@@ -262,9 +270,13 @@ const CR=[
   ["a blessé un homme d'un coup de couteau lors d'une rixe","un homme de {a} ans",0,0,30],
   ["a menacé puis blessé un livreur avec un couteau pour lui voler sa commande","un livreur de {a} ans",0,0,20],
   ["a poignardé un passant pour lui voler son téléphone","un passant de {a} ans",500,1200,45]]),
- C('meur','vio',"Homicides",10,2,[20,70],0,[
-  ["est accusé d'avoir tué son associé lors d'une dispute d'argent","son associé, {a} ans",0,0,-1],
-  ["est accusé d'avoir mortellement blessé un homme dans un parking","un père de famille de {a} ans",0,0,-1]]),
+ C('meur','grave',"Meurtres",10,2,[20,70],0,[
+  ["est accusé{e} d'avoir tué son associé lors d'une dispute d'argent","son associé, {a} ans",0,0,-1],
+  ["est accusé{e} d'avoir mortellement blessé un homme dans un parking","un père de famille de {a} ans",0,0,-1],
+  ["est accusé{e} d'avoir tué sa compagne de plusieurs coups de couteau","sa compagne, {a} ans",0,0,-1,"Elle voulait me quitter."],
+  ["est accusé{e} d'avoir abattu un rival du trafic de trois balles en pleine rue","un homme de {a} ans",0,0,-1],
+  ["est accusé{e} d'avoir battu à mort un sans-abri en filmant la scène","un sans-abri de {a} ans",0,0,-1,"On ne pensait pas qu'il allait mourir."],
+  ["est accusé{e} d'avoir poussé un inconnu sous une rame de tramway","un homme de {a} ans",0,0,-1,"Les voix me disaient de le faire."]]),
  C('stup','rue',"Trafic de drogue",5,40,[16,40],0,[
   ["a été interpellé avec 2 kg de résine de cannabis dans son coffre","la société",0,0],
   ["tenait un point de deal au pied des tours de la Gare","les habitants du quartier",0,0],
@@ -380,7 +392,46 @@ const CR=[
   ["a déposé 3 tonnes de gravats en pleine forêt de Brume","l'Office des forêts",8000,20000]]),
  C('bracon','env',"Braconnage",2.5,10,[25,70],0,[
   ["a abattu deux cerfs hors saison dans la forêt de Brume","la faune protégée",5000,12000],
-  ["vendait des oiseaux d'espèces protégées sur internet","la faune protégée",8000,30000,0,"Ce sont juste des oiseaux."]])
+  ["vendait des oiseaux d'espèces protégées sur internet","la faune protégée",8000,30000,0,"Ce sont juste des oiseaux."]]),
+ C('viol','grave',"Viols",10,4,[19,60],0,[
+  ["est accusé d'avoir violé une collègue après une soirée d'entreprise","une collègue de {a} ans",0,0,30,"Elle était d'accord, j'en suis sûr."],
+  ["est accusé d'avoir violé une femme qu'il raccompagnait chez elle","une femme de {a} ans",0,0,45],
+  ["est accusé d'avoir drogué puis violé une étudiante rencontrée en boîte de nuit","une étudiante de 21 ans",0,0,60,"Je n'ai rien fait de mal."],
+  ["est accusé d'avoir violé une cliente pendant une course de VTC","une cliente de {a} ans",0,0,40],
+  ["est accusé d'avoir violé son ex-compagne qui refusait de reprendre la relation","son ex-compagne, {a} ans",0,0,30]],1),
+ C('agsex','vio',"Agressions sexuelles",6.5,18,[18,65],0,[
+  ["a imposé des attouchements à une passagère dans un tramway bondé","une passagère de {a} ans",0,0,0,"Il y avait du monde, je l'ai juste frôlée."],
+  ["a agressé sexuellement une collègue dans un local d'archives","une collègue de {a} ans",0,0,5],
+  ["a agressé sexuellement une joueuse majeure du club de handball qu'il entraînait","une joueuse de 19 ans",0,0,0],
+  ["a diffusé des photos intimes de son ex sur les réseaux pour se venger","son ex-compagne, {a} ans",0,0,0,"Elle m'avait trompé."]],1),
+ C('assas','grave',"Assassinats",11,1,[22,70],0,[
+  ["est accusé{e} d'avoir empoisonné son conjoint pendant des mois pour toucher l'assurance-vie","son conjoint, {a} ans",0,0,-1,"Il est mort de maladie, c'est tout."],
+  ["est accusé{e} d'avoir exécuté un témoin gênant contre 20 000 € pour un réseau","un témoin de {a} ans",0,0,-1],
+  ["est accusé{e} d'avoir tué ses deux parents pour hériter plus vite","ses parents, 67 et 70 ans",0,0,-1,"Je ne me souviens de rien."],
+  ["est accusé{e} d'avoir tendu un guet-apens mortel à son ancien associé","son ancien associé, {a} ans",0,0,-1]]),
+ C('tortur','grave',"Tortures & actes de barbarie",10.5,1,[20,45],0,[
+  ["a séquestré et torturé pendant trois jours un homme qui lui devait 2 000 €","un homme de {a} ans",0,0,90],
+  ["a torturé un adolescent pour le forcer à faire le guet pour un point de deal","un adolescent de 16 ans",0,0,60]]),
+ C('terro','grave',"Terrorisme",11,.6,[19,40],0,[
+  ["a préparé un attentat à l'explosif contre le marché de Noël, déjoué la veille","la société",0,0,0,"Je ne reconnais pas votre justice."],
+  ["a attaqué au couteau des passants devant la gare en criant des slogans","cinq passants blessés",0,0,40],
+  ["a envoyé de l'argent et du matériel à une cellule terroriste","la société",0,0],
+  ["a tenté d'incendier un lieu de culte pendant un office","les fidèles présents",80000,200000]]),
+ C('traite','grave',"Traite & proxénétisme",8.5,3,[24,55],0,[
+  ["exploitait six femmes dans des appartements loués à la nuit","six victimes de 19 à 30 ans",0,0],
+  ["faisait travailler 23 étrangers sans papiers 14 heures par jour sans les payer","23 travailleurs",150000,400000,0,"Je leur offrais un logement."],
+  ["a fait passer 40 personnes entassées dans un camion frigorifique","40 migrants",0,0,10]]),
+ C('enfant','vio',"Maltraitance d'enfants",8.5,4,[20,50],0,[
+  ["a secoué son bébé de quatre mois, qui gardera des séquelles à vie","son fils, 4 mois",0,0,90,"Il ne s'arrêtait pas de pleurer."],
+  ["enfermait et privait de repas l'enfant de sa compagne","un enfant de 7 ans",0,0,30],
+  ["a laissé ses deux enfants seuls trois jours pour partir en week-end","deux enfants de 4 et 6 ans",0,0,0,"Ils sont grands, ils savent se débrouiller."]]),
+ C('lynch','vio',"Violences en réunion",7,10,[15,30],0,[
+  ["a participé au passage à tabac d'un adolescent, filmé et diffusé sur les réseaux","un adolescent de 15 ans",0,0,30],
+  ["a frappé à plusieurs un homme au sol jusqu'à ce qu'il perde connaissance","un homme de {a} ans",0,0,45,"C'est lui qui a commencé."]]),
+ C('hominv','rue',"Homicides involontaires",6,5,[20,65],0,[
+  ["a percuté une voiture sous cocaïne et tué une mère et sa fille","une mère de 34 ans et sa fille de 6 ans",0,0,-1,"Je n'ai rien vu venir."],
+  ["a fait travailler un ouvrier sur un échafaudage non conforme, mort après une chute de 12 mètres","un ouvrier de {a} ans",0,0,-1,"On n'avait pas le temps de tout vérifier."],
+  ["a tué un randonneur à la chasse en le prenant pour un sanglier","un randonneur de {a} ans",0,0,-1,"Il était habillé en marron."]])
 ];
 const BY=Object.fromEntries(CR.map(c=>[c.id,c]));
 const DIL=[
@@ -402,15 +453,15 @@ const DIL=[
  {t:"a refusé de payer ses impôts pour protester contre la fermeture de l'hôpital",v:"l'État",d:4200,g:2,pro:"une désobéissance civile non violente",con:"personne ne choisit les impôts qu'il paie",q:"Mon impôt doit servir à soigner."},
  {t:"a bloqué la rocade avec son tracteur pour protester contre la fermeture de sa ferme",v:"12 000 automobilistes",g:2,pro:"un agriculteur au bout du rouleau",con:"une ambulance a été bloquée deux heures",q:"Ma famille cultive cette terre depuis 1850."}
 ];
-const LINK={armes:['cout','braq','meur','rixe'],racket:['vio'],contreb:['blanch'],phishing:['usurp'],pirate:['phishing'],rixe:['cout'],cuivre:['recel'],faux:['escro'],stup:['vio','cout'],recel:['camb','voiture'],blanch:['stup'],corrup:['detour','fisc'],braq:['cout'],fraudeT:['tag'],rodeo:['fuite'],vol:['recel']};
-const COM=['vol','tag','camb','braq','incendie','escro','racket','cuivre','ivresse'], TOUR=['vio','cout','braq','tag','incendie','rodeo','rixe','pollu','fake','agrpol'];
+const LINK={armes:['cout','braq','meur','rixe','assas','terro'],traite:['viol','stup'],lynch:['meur'],racket:['vio'],contreb:['blanch'],phishing:['usurp'],pirate:['phishing'],rixe:['cout'],cuivre:['recel'],faux:['escro'],stup:['vio','cout'],recel:['camb','voiture'],blanch:['stup'],corrup:['detour','fisc'],braq:['cout'],fraudeT:['tag'],rodeo:['fuite'],vol:['recel']};
+const COM=['vol','tag','camb','braq','incendie','escro','racket','cuivre','ivresse'], TOUR=['vio','cout','braq','tag','incendie','rodeo','rixe','pollu','fake','agrpol','meur','viol','terro','lynch','assas'];
 const XC=[
  {t:"Agissait en situation de grande précarité",m:-.7,on:['vol','camb','fraudeT','escro']},
- {t:"Victime gravement traumatisée",m:1,on:['vio','cout','conj','fuite','braq']},
+ {t:"Victime gravement traumatisée",m:1,on:['vio','cout','conj','fuite','braq','viol','agsex','tortur','enfant','lynch']},
  {t:"Faits commis en bande organisée",m:1,on:['stup','camb','braq','blanch','rodeo','tag','crypto']},
  {t:"Victimes âgées et vulnérables",m:.8,on:['escro','camb','vio','crypto']},
  {t:"A remboursé une partie du préjudice",m:-.6,on:['escro','vol','tag','detour','fisc','assur']},
- {t:"Préméditation retenue",m:1.2,on:['cout','meur','incendie','braq']},
+ {t:"Préméditation retenue",m:1.2,on:['cout','meur','incendie','braq','assas','terro','tortur']},
  {t:"Invoque la légitime défense",m:-.8,on:['vio','cout','meur']},
  {t:"Un enfant se trouvait dans la voiture",m:1,on:['route','fuite']},
  {t:"Élu ou agent public : devoir d'exemplarité",m:1,on:['corrup','detour']},
@@ -421,12 +472,18 @@ const XC=[
  {t:"Espèce protégée en danger",m:.6,on:['bracon','pollu']},
  {t:"Victimes mineures",m:1,on:['cyberh','racket','harc','vio']},
  {t:"Agissait pour le compte d'un réseau",m:.8,on:['phishing','armes','contreb','cuivre','usurp']},
- {t:"Avait perdu son emploi le mois précédent",m:-.4,on:['vol','cuivre','permis','outrage']}
+ {t:"Avait perdu son emploi le mois précédent",m:-.4,on:['vol','cuivre','permis','outrage']},
+ {t:"Nie les faits malgré les preuves",m:.5,on:['viol','agsex','meur','assas','enfant','conj']},
+ {t:"Déjà condamné pour des faits similaires",m:1.2,on:['viol','agsex','conj','lynch','enfant']},
+ {t:"Radicalisé lors d'une précédente détention",m:.8,on:['terro']},
+ {t:"Discernement altéré par des troubles psychiatriques",m:-1.5,on:['meur','assas','terro','tortur','enfant']},
+ {t:"La victime laisse trois enfants orphelins",m:.6,on:['meur','assas','hominv']},
+ {t:"A appelé les secours et avoué immédiatement",m:-.8,on:['hominv','meur','enfant']}
 ];
 const PPOP=['livreur','sans emploi','étudiant','intérimaire','serveur','mécanicien','agent d\'entretien','vendeur','caissier','chauffeur VTC','maçon','aide-soignant','boulanger','retraité'];
 const PCOL=['directeur financier','expert-comptable','chef d\'entreprise','adjoint au maire','trésorier d\'association','agent immobilier','banquier','notaire'];
 const SIT=e=>pick(['célibataire',`marié${e}, deux enfants`,`divorcé${e}, un enfant`,'vit chez ses parents','parent de quatre enfants','en couple, sans enfant','parent isolé']);
-const LIEU={pet:['place de la Mairie','marché couvert','quartier de la Gare','parc des Tilleuls','centre commercial Valmart','ligne 2 du tramway'],bien:['résidence Les Peupliers','zone industrielle Nord','centre-ville','lotissement des Hauts-de-Brume','parking du stade'],vio:['sortie du bar Le Comptoir','quartier des Tours','stade municipal','domicile','rue de la République','gare routière'],rue:['rocade Est','pied des tours de la Gare','avenue Jean-Jaurès','parc des Tilleuls','route de Saint-Aubin'],num:['en ligne','serveurs de l\'hôpital','réseau du lycée','réseaux sociaux','messagerie chiffrée'],env:['forêt de Brume','rivière de Valbrume','zone industrielle Nord','étang du parc','aire d\'autoroute'],arg:['siège de l\'entreprise','mairie de Valbrume','centre d\'affaires','en ligne','cabinet comptable']};
+const LIEU={pet:['place de la Mairie','marché couvert','quartier de la Gare','parc des Tilleuls','centre commercial Valmart','ligne 2 du tramway'],bien:['résidence Les Peupliers','zone industrielle Nord','centre-ville','lotissement des Hauts-de-Brume','parking du stade'],vio:['sortie du bar Le Comptoir','quartier des Tours','stade municipal','domicile','rue de la République','gare routière'],rue:['rocade Est','pied des tours de la Gare','avenue Jean-Jaurès','parc des Tilleuls','route de Saint-Aubin'],num:['en ligne','serveurs de l\'hôpital','réseau du lycée','réseaux sociaux','messagerie chiffrée'],env:['forêt de Brume','rivière de Valbrume','zone industrielle Nord','étang du parc','aire d\'autoroute'],arg:['siège de l\'entreprise','mairie de Valbrume','centre d\'affaires','en ligne','cabinet comptable'],grave:['domicile','parking souterrain','quartier des Tours','appartement du centre-ville','forêt de Brume','sortie de boîte de nuit','gare routière']};
 const PROOF=['images de vidéosurveillance','ADN retrouvé sur place','aveux en garde à vue','géolocalisation du téléphone','trois témoins concordants'];
 const PROOFC=['relevés bancaires','audit comptable','écoutes téléphoniques','courriels saisis'];
 const PROOFN=['adresse IP remontée','journaux du serveur','saisie de l\'ordinateur','portefeuille crypto tracé'];
@@ -445,16 +502,19 @@ const SAN=[
  {id:'amende',g:'Peines principales',n:'Amende',p:{t:'a',min:0,max:11,def:4}},
  {id:'indem',g:'Réparation',n:'Indemniser la victime',d:'payé par le condamné',need:'dmg',p:{t:'p',min:25,max:100,step:25,def:100}},
  {id:'saisie',g:'Réparation',n:'Saisie des avoirs',d:'comptes, biens, voitures',need:'money',p:{t:'p',min:25,max:100,step:25,def:50}},
- {id:'armes',g:'Peines complémentaires',n:'Interdiction de port d\'armes',p:{t:'y',min:1,max:11,def:5},on:['vio','cout','braq','meur','rixe','armes','agrpol','racket','sequest','conj']},
+ {id:'armes',g:'Peines complémentaires',n:'Interdiction de port d\'armes',p:{t:'y',min:1,max:11,def:5},on:['vio','cout','braq','meur','rixe','armes','agrpol','racket','sequest','conj','grave','lynch','enfant']},
  {id:'permis',g:'Peines complémentaires',n:'Suspension du permis',p:{t:'m',min:1,max:37,def:12},on:['route','vitesse','fuite','rodeo','permis','voiture']},
  {id:'vehic',g:'Peines complémentaires',n:'Confiscation du véhicule',on:['route','vitesse','fuite','rodeo','permis','stup','contreb']},
- {id:'contact',g:'Peines complémentaires',n:'Interdiction de contact avec la victime',p:{t:'y',min:1,max:10,def:3},on:['harc','conj','cyberh','vio','sequest','racket','abus']},
- {id:'sejour',g:'Peines complémentaires',n:'Interdiction de séjour à Valbrume',p:{t:'y',min:1,max:10,def:3},on:['stup','racket','rixe','tag','rodeo','braq','contreb','armes']},
+ {id:'contact',g:'Peines complémentaires',n:'Interdiction de contact avec la victime',p:{t:'y',min:1,max:10,def:3},on:['harc','conj','cyberh','vio','sequest','racket','abus','grave','agsex','enfant','lynch']},
+ {id:'sejour',g:'Peines complémentaires',n:'Interdiction de séjour à Valbrume',p:{t:'y',min:1,max:10,def:3},on:['stup','racket','rixe','tag','rodeo','braq','contreb','armes','terro','traite','lynch']},
  {id:'exercer',g:'Peines complémentaires',n:'Interdiction d\'exercer sa profession',p:{t:'y',min:1,max:11,def:5},on:['arg','faux','pollu','abus','sommeil','pirate']},
  {id:'inelig',g:'Peines complémentaires',n:'Inéligibilité',p:{t:'y',min:1,max:11,def:5},on:['corrup','detour','fisc']},
  {id:'net',g:'Peines complémentaires',n:'Interdiction d\'internet et des réseaux',p:{t:'y',min:1,max:5,def:2},on:['num','crypto','escro','harc']},
  {id:'animal',g:'Peines complémentaires',n:'Interdiction de détenir un animal',p:{t:'y',min:1,max:11,def:11},on:['animal','bracon']},
- {id:'soins',g:'Peines complémentaires',n:'Obligation de soins (alcool, drogue)',p:{t:'y',min:1,max:5,def:2},on:['route','ivresse','conj','vio','stup','outrage','rixe']},
+ {id:'soins',g:'Peines complémentaires',n:'Obligation de soins (alcool, drogue)',p:{t:'y',min:1,max:5,def:2},on:['route','ivresse','conj','vio','stup','outrage','rixe','viol','agsex','enfant']},
+ {id:'fijais',g:'Peines complémentaires',n:'Fichier des auteurs d\'infractions sexuelles',on:['viol','agsex']},
+ {id:'suivi',g:'Peines complémentaires',n:'Suivi socio-judiciaire',d:'contrôle et soins après la peine',p:{t:'y',min:1,max:11,def:10},on:['viol','agsex','grave','enfant','conj']},
+ {id:'parent',g:'Peines complémentaires',n:'Retrait de l\'autorité parentale',on:['enfant','conj']},
  {id:'stage',g:'Peines complémentaires',n:'Stage de citoyenneté',on:['incivil','tag','outrage','rodeo','cyberh','ivresse','fraudeT','vol']},
  {id:'mort',g:'Peines abolies en France',n:'Peine de mort',d:'abolie en France depuis 1981'},
  {id:'mutil',g:'Peines abolies en France',n:'Mutilation judiciaire',d:'châtiment corporel, interdit dans toute l\'Europe'}
@@ -466,7 +526,8 @@ const ACT=[
  {id:'prev',n:'Plan de prévention jeunesse',d:'Toute la criminalité –3 % par jour, 3 jours',c:250},
  {id:'police',n:'Renforts de police',d:'Violences, couteau, drogue, cambriolages –5 % par jour, 3 jours',c:300},
  {id:'fisc',n:'Brigade financière',d:'Délits d\'argent –6 % par jour, 3 jours',c:280},
- {id:'tour',n:'Campagne « Visitez Valbrume »',d:'+8 % de touristes',c:150}
+ {id:'tour',n:'Campagne « Visitez Valbrume »',d:'+8 % de touristes',c:150},
+ {id:'rens',n:'Brigade criminelle & renseignement',d:'Crimes graves –8 % par jour, 3 jours',c:350}
 ];
 
 let S,sel,act;const open=new Set();
@@ -478,12 +539,120 @@ function label(s){if(s<.75)return'la relaxe';if(s<2)return'une amende';if(s<3)re
 function sevOf(o){return{relaxe:0,amende:1+o.a*.3,tig:2.6,sursis:3.5,prison:4+o.y*.2,perp:11}[o.k]}
 const nice=n=>n<1000?Math.round(n/10)*10||n:n<1e5?Math.round(n/100)*100:Math.round(n/1000)*1000;
 
+// ---- Réussite, graphes, images d'ambiance, événements ----
+const tone=(x,a,b)=>x>=a?'good':x>=b?'warn':'bad';
+const cls3=c=>c==='good'?'ok':c==='warn'?'wa':'ko';
+const capNow=()=>S.cap+(S.capUntil>=S.day?S.capMod||0:0);
+const avg=()=>S.scN?Math.round(S.scT/S.scN):null;
+const grade=x=>x>=80?['Excellent','good']:x>=60?['Juste','good']:x>=40?['Discutable','warn']:['Mauvais','bad'];
+const letter=x=>x>=80?'A':x>=65?'B':x>=50?'C':x>=35?'D':'E';
+const finalScore=()=>Math.round(.5*(avg()??50)+.25*S.opinion+.25*clamp(150-index(),0,100));
+const mul=(ids,f)=>ids.forEach(i=>S.rate[i]*=f);
+// complète les sauvegardes d'avant cette version (nouveaux crimes, notes, historique)
+function migrate(){CR.forEach(c=>{if(S.rate[c.id]==null){S.rate[c.id]=S.prev[c.id]=S.start[c.id]=c.base;S.rep[c.id]=0}});
+ S.boost.grave??=0;S.scT??=0;S.scN??=0;S.dayS??=[];S.hist??={op:[Math.round(S.opinion)],bud:[Math.round(S.budget)],ix:[Math.round(index())],sc:[]}}
+// note d'un verdict sur 100 : uniquement ce que le joueur voit (preuves, peine attendue), jamais la culpabilité cachée
+function judge(k,s,conv,abol,off){
+ if(abol)return 0;let x;
+ if(k.dil)x=!conv?70:s-k.exp<=1.5?85:40;
+ else if(!conv)x=k.ev<.6?85:100-k.exp*11;
+ else{x=100-Math.max(0,Math.abs(s-k.exp)-.5)*20;if(k.ev<.6)x-=35}
+ return Math.round(clamp(x-(off>=2?10:0),0,100))}
+console.assert(judge({exp:5,ev:.9},5,true,false,0)===100&&judge({exp:5,ev:.9},0,false,false,0)===45&&judge({exp:5,ev:.4},0,false,false,0)===85&&judge({exp:5,ev:.9},5,true,true,0)===0,'judge()');
+function scoreBox(x,t='Justesse du verdict'){const[g,c]=grade(x);return`<div class="score"><span>${t}</span><span class="${cls3(c)}">${x} / 100 · ${g}</span></div><div class="sbar"><i style="--w:${Math.max(2,x)}%;--c:var(--${c})"></i></div>`}
+function gradeBox(x=finalScore(),av=avg()){const[g,c]=grade(x);return`<div class="grade"><b class="${cls3(c)}">${letter(x)}</b><div style="flex:1"><div class="sh"><span>Note finale</span><b>${x} / 100 · ${g}</b></div><div class="sbar"><i style="--w:${Math.max(2,x)}%;--c:var(--${c})"></i></div><p class="note">50 % justesse des verdicts (moyenne ${av??'—'}), 25 % opinion, 25 % sécurité.</p></div></div>`}
+// fiche de fin de partie, gardée dans l'historique
+// shortcut: courbes limitées aux 400 derniers jours par partie, pour tenir dans le stockage local avec 50 parties
+function rec(end){const h=S.hist,c=a=>a.slice(-400);
+ return{name:S.name,diff:S.cfg.label,days:S.day,judged:S.judged,score:finalScore(),avg:avg(),end:end[0],cause:end[1],date:Date.now(),
+  opinion:Math.round(S.opinion),budget:Math.round(S.budget),ix:Math.round(index()),errors:S.errors,recid:S.recid,
+  hist:{op:c(h.op),bud:c(h.bud),ix:c(h.ix),sc:c(h.sc),o:Math.max(0,h.op.length-400),so:1+Math.max(0,h.sc.length-400)}}}
+function recap(r){const m=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
+ return`${gradeBox(r.score,r.avg)}<p class="facts"><b>${esc(r.end)}.</b> ${esc(r.cause||'')}</p>
+ <dl class="meta">${m('Difficulté',esc(r.diff))}${m('Jours tenus',r.days)}${m('Jugements',r.judged)}${r.errors==null?'':m('Erreurs judiciaires',r.errors)+m('Récidives',r.recid)+m('Opinion finale',r.opinion+' %')+m('Budget final',fmt(r.budget)+' k€')+m('Criminalité finale',r.ix+' (100 au départ)')}</dl>${r.hist?charts(r.hist):''}`}
+function chart(t,a,unit,ref,o=0,lab='Jour'){const n=a.length;if(n<2)return'';
+ const W=300,H=80,p=6;let mn=Math.min(...a),mx=Math.max(...a);if(ref!=null){mn=Math.min(mn,ref);mx=Math.max(mx,ref)}if(mx===mn){mx++;mn--}
+ const X=i=>(p+i*(W-2*p)/(n-1)).toFixed(1),Y=v=>(H-p-(v-mn)/(mx-mn)*(H-2*p)).toFixed(1);
+ return`<figure class="ch"><figcaption><span>${t}</span><b>${fmt(a[n-1])}${unit}</b></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t}, ${lab.toLowerCase()} ${o} à ${n-1+o} : de ${fmt(a[0])} à ${fmt(a[n-1])}${unit}">`+
+  (ref!=null?`<line class="ref" x1="0" x2="${W}" y1="${Y(ref)}" y2="${Y(ref)}"/>`:'')+
+  `<polyline points="${a.map((v,i)=>X(i)+','+Y(v)).join(' ')}" fill="none" stroke="var(--plot)" stroke-width="2" stroke-linejoin="round"/>`+
+  (n<=40?a.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="2.5" fill="var(--plot)"/><circle cx="${X(i)}" cy="${Y(v)}" r="8" fill="transparent"><title>${lab} ${i+o} : ${fmt(v)}${unit}</title></circle>`).join(''):'')+
+  `</svg><small class="note">${lab} ${o} → ${n-1+o}${ref!=null?' · pointillés : '+fmt(ref)+unit:''}</small></figure>`}
+function charts(h=S.hist){if(!h||h.op.length<2)return'';const o=h.o||0;
+ return`<h3>Évolution jour par jour</h3><div class="charts">${chart('Opinion',h.op,' %',50,o)}${chart('Budget',h.bud,' k€',0,o)}${chart('Criminalité (indice)',h.ix,'',100,o)}${chart('Note des verdicts',h.sc,' /100',60,h.so||1)}</div>`}
+const SCN={pet:'court',bien:'night',vio:'night',grave:'night',rue:'road',arg:'money',num:'net',env:'nature',dil:'court'};
+function scene(k){
+ let s='<rect width="400" height="48" fill="#241a12"/>',x=0,i=0;const H=[22,34,18,40,28,20,36,16,30,24,38,20];
+ while(x<400){const w=16+(i*7)%14,h=H[i%12];s+=`<rect x="${x}" y="${48-h}" width="${w}" height="${h}" fill="#3b2a1e"/>`;
+  for(let y=52-h;y<46;y+=7)for(let wx=x+3;wx<x+w-3;wx+=5)if((wx*7+y*3+i)%5<2)s+=`<rect x="${wx}" y="${y}" width="2" height="3" fill="#c8a04a" opacity=".5"/>`;x+=w+2;i++}
+ const ray=(cx,cy,r0,r1,n,c)=>Array.from({length:n},(_,j)=>{const a=j*2*Math.PI/n;return`<line x1="${(cx+Math.cos(a)*r0).toFixed(1)}" y1="${(cy+Math.sin(a)*r0).toFixed(1)}" x2="${(cx+Math.cos(a)*r1).toFixed(1)}" y2="${(cy+Math.sin(a)*r1).toFixed(1)}" stroke="${c}" stroke-width="1.5"/>`}).join('');
+ const O={
+  court:'<path d="M160 20 200 4 240 20z" fill="#5a4330"/><rect x="158" y="20" width="84" height="3" fill="#5a4330"/>'+[0,1,2,3,4].map(j=>`<rect x="${166+j*15}" y="24" width="7" height="20" fill="#5a4330"/>`).join('')+'<rect x="154" y="44" width="92" height="4" fill="#5a4330"/><circle cx="200" cy="14" r="2.5" fill="#c8a04a"/>',
+  night:'<circle cx="362" cy="11" r="7" fill="#efe5cf" opacity=".85"/><circle cx="366" cy="8" r="7" fill="#241a12"/><circle cx="30" cy="42" r="2.5" fill="#4a7bd1"/><circle cx="37" cy="42" r="2.5" fill="#d9534f"/>',
+  road:'<rect y="40" width="400" height="8" fill="#1b130e"/>'+[0,1,2,3,4,5,6,7].map(j=>`<rect x="${j*52+8}" y="43.5" width="24" height="1.5" fill="#b8a68c"/>`).join('')+'<rect x="250" y="34" width="34" height="8" rx="3" fill="#5a4330"/><rect x="256" y="29" width="20" height="6" rx="2" fill="#5a4330"/><circle cx="285" cy="38" r="1.8" fill="#f5e6a8"/>',
+  money:'<text x="200" y="38" text-anchor="middle" font-size="30" font-weight="700" fill="#c8a04a" opacity=".85">€</text>',
+  net:[[40,12],[110,26],[180,10],[250,24],[320,8],[370,22]].map((q,j,a)=>(j?`<line x1="${a[j-1][0]}" y1="${a[j-1][1]}" x2="${q[0]}" y2="${q[1]}" stroke="#4fb3bf"/>`:'')+`<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="#4fb3bf"/>`).join(''),
+  nature:'<rect y="40" width="400" height="8" fill="#22303a"/><path d="M0 43q25-3 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0" stroke="#3b6e8f" fill="none"/>'+[20,60,95,140,300,335,370].map(x=>`<path d="M${x} 40l9-22 9 22z" fill="#2f5e42"/>`).join(''),
+  fire:[60,150,230,310].map(x=>`<circle cx="${x+4}" cy="12" r="8" fill="#4a3626" opacity=".7"/><path d="M${x} 48c-8-10 0-16 2-26 4 8 12 12 8 26z" fill="#e0742f"/><path d="M${x+3} 48c-3-6 0-9 1-14 2 5 6 7 4 14z" fill="#f5c542"/>`).join(''),
+  crowd:Array.from({length:27},(_,j)=>`<circle cx="${8+j*15}" cy="${34+j%3}" r="3.5" fill="#5a4330"/><rect x="${4+j*15}" y="${38+j%3}" width="8" height="10" rx="2" fill="#5a4330"/>`).join('')+[50,170,290].map(x=>`<rect x="${x+14}" y="22" width="2" height="12" fill="#b8a68c"/><rect x="${x}" y="12" width="30" height="11" fill="#efe5cf" opacity=".8"/>`).join(''),
+  tank:'<rect x="150" y="34" width="90" height="12" rx="6" fill="#4a5a3a"/><rect x="170" y="24" width="44" height="11" rx="3" fill="#56683f"/><rect x="212" y="27" width="60" height="3" fill="#56683f"/><rect x="186" y="6" width="1.5" height="18" fill="#b8a68c"/><rect x="187.5" y="6" width="14" height="9" fill="#d9534f"/>',
+  storm:Array.from({length:40},(_,j)=>`<line x1="${j*10+5}" y1="${(j*13)%20}" x2="${j*10}" y2="${(j*13)%20+10}" stroke="#6d93b5"/>`).join('')+'<rect y="37" width="400" height="11" fill="#2c5272" opacity=".85"/>',
+  party:ray(70,16,3,12,10,'#c8a04a')+ray(200,11,3,12,10,'#d9534f')+ray(330,17,3,12,10,'#4fb3bf'),
+  down:'<polyline points="20,8 90,14 150,10 220,24 280,20 350,38" fill="none" stroke="#d9534f" stroke-width="2.5"/><path d="M354 41l-11-1 6-8z" fill="#d9534f"/>',
+  virus:[[80,16],[200,22],[320,12]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="#4caf7a" opacity=".85"/>`+ray(x,y,7,11,8,'#4caf7a')).join('')};
+ return`<svg class="scene" viewBox="0 0 400 48" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}${O[k]||''}</svg>`}
+// Événements : fx = effet immédiat (renvoie éventuellement un texte), ch = choix [titre, conséquence, effet]
+const EVT=[
+ {id:'attentat',w:.6,min:3,img:'fire',t:"Attentat au marché couvert",d:"Une explosion fait 4 morts et 30 blessés. L'enquête vise une cellule locale ; un suspect sera jugé dès aujourd'hui.",x:"Tourisme –20 %, terrorisme en forte hausse.",fx:S=>{S.tour*=.8;mul(['terro'],1.8);S.force='terro'},
+  ch:[["État d'urgence","–400 k€ : police partout, violences et terrorisme en baisse, opinion +6",S=>{S.budget-=400;S.opinion+=6;mul(['terro','vio','cout','lynch','rixe'],.7)}],
+      ["Appel au calme","Aucune mesure d'exception : opinion –10, tourisme –25 %",S=>{S.opinion-=10;S.tour*=.75}]]},
+ {id:'crise',w:1,min:2,img:'down',t:"Crise économique",d:"Deux usines ferment, 1 200 emplois disparaissent. Les vols et les escroqueries menacent d'exploser.",x:"Commerces –8 %.",fx:S=>{S.shops*=.92},
+  ch:[["Plan d'aide sociale","–300 k€ : la précarité recule, vols –10 %",S=>{S.budget-=300;mul(['vol','camb','escro','cuivre'],.9)}],
+      ["Rigueur budgétaire","Aucune dépense : vols et trafic +25 %, opinion –5",S=>{S.opinion-=5;mul(['vol','camb','escro','cuivre','stup'],1.25)}]]},
+ {id:'manif',w:1.2,min:2,img:'crowd',t:"Manifestation contre vos verdicts",d:"8 000 personnes défilent devant le tribunal. Quelques casseurs se mêlent au cortège.",
+  ch:[["Recevoir une délégation","Dialogue : opinion +6",S=>{S.opinion+=6}],
+      ["Faire évacuer la place","Ordre rétabli, mais opinion –6 et violences sur policiers +20 %",S=>{S.opinion-=6;mul(['agrpol','tag','incendie'],1.2)}]]},
+ {id:'emeutes',w:.8,min:4,img:'fire',t:"Nuit d'émeutes",d:"Après la mort d'un jeune lors d'une course-poursuite, plusieurs quartiers s'embrasent : 120 voitures brûlées.",x:"Incendies, tags, rixes et violences sur policiers +60 %, –150 k€ de dégâts, commerces –4 %.",fx:S=>{mul(['incendie','tag','agrpol','rixe'],1.6);S.budget-=150;S.shops*=.96}},
+ {id:'coup',w:.35,min:8,img:'tank',t:"Coup d'État",d:"Un général prend le pouvoir à la capitale et exige que tous les tribunaux lui prêtent allégeance.",
+  ch:[["Refuser l'allégeance","Si la ville vous soutient (opinion ≥ 50 %), la justice tient bon. Sinon, vous êtes arrêté et la partie s'arrête.",S=>{if(S.opinion>=50){S.opinion+=15;return"Les habitants encerclent le tribunal. Le putsch échoue en 48 heures : vous êtes un héros (+15 % d'opinion)."}S.coup=1;return"Personne ne vous défend. Les militaires vous arrêtent au petit matin."}],
+      ["Prêter allégeance","Vous gardez votre poste et 300 k€, mais l'opinion s'effondre (–35 %)",S=>{S.opinion-=35;S.budget+=300}]]},
+ {id:'greve',w:.8,min:2,img:'crowd',t:"Grève des surveillants de prison",d:"Les surveillants bloquent la maison d'arrêt et réclament des renforts.",
+  ch:[["Négocier","–150 k€ : la grève s'arrête",S=>{S.budget-=150}],["Tenir bon","60 places de prison en moins pendant 3 jours",S=>{S.capMod=-60;S.capUntil=S.day+2}]]},
+ {id:'epid',w:.6,min:3,img:'virus',t:"Épidémie de grippe",d:"Les hôpitaux saturent, les touristes annulent, la ville tourne au ralenti.",x:"Tourisme –25 %, commerces –3 %, petite délinquance –15 %.",fx:S=>{S.tour*=.75;S.shops*=.97;mul(['vol','camb','rixe','ivresse'],.85)}},
+ {id:'inond',w:.6,min:2,img:'storm',t:"Inondations",d:"La rivière de Valbrume sort de son lit. Des quartiers entiers sont sous l'eau.",
+  ch:[["Fonds d'urgence","–350 k€, opinion +8",S=>{S.budget-=350;S.opinion+=8}],["Attendre l'aide de l'État","Opinion –8, pillages +40 %",S=>{S.opinion-=8;mul(['camb','vol','cuivre'],1.4)}]]},
+ {id:'festival',w:.9,min:2,img:'party',t:"Festival d'été",d:"Trois jours de concerts : la ville est pleine, les commerçants se frottent les mains.",x:"Tourisme +25 %, +180 k€ ; ivresse, vols, drogue et agressions sexuelles +30 %.",fx:S=>{S.tour*=1.25;S.budget+=180;mul(['ivresse','vol','stup','agsex'],1.3)}},
+ {id:'subv',w:.7,min:2,img:'court',t:"Subvention du ministère",d:"Le ministère de la Justice salue la tenue du tribunal et débloque une enveloppe.",x:"+500 k€, opinion +3.",cond:S=>index()<110&&S.opinion>45,fx:S=>{S.budget+=500;S.opinion+=3}},
+ {id:'audit',w:.6,min:5,img:'court',t:"Inspection du ministère",d:"Un inspecteur épluche tous vos jugements depuis le début du mandat.",fx:S=>{if((avg()??60)>=65){S.budget+=250;S.opinion+=5;return"Rapport élogieux : +250 k€ et +5 % d'opinion."}S.opinion-=8;return"Rapport sévère : vos jugements sont jugés incohérents (–8 % d'opinion). Visez la zone verte de la jauge."}},
+ {id:'amnistie',w:.4,min:6,img:'court',t:"Amnistie présidentielle",d:"Le président gracie une partie des petits délinquants pour désengorger les prisons.",fx:S=>{const n=Math.round(S.others*.15);S.others-=n;S.opinion-=4;mul(CR.filter(c=>c.fam==='pet'||c.fam==='bien').map(c=>c.id),1.12);return n+" détenus libérés : la prison respire, mais les petits délits repartent (+12 %) et l'opinion baisse (–4 %)."}},
+ {id:'cyber',w:.6,min:3,img:'net',t:"Cyberattaque géante",d:"Des pirates paralysent les services de la mairie et réclament une rançon.",
+  ch:[["Payer la rançon","–200 k€ : services rétablis, mais piratages +30 %",S=>{S.budget-=200;mul(['pirate','phishing'],1.3)}],["Refuser","Services bloqués trois jours : –80 k€, opinion –4",S=>{S.budget-=80;S.opinion-=4}]]},
+ {id:'scandale',w:.6,min:4,img:'money',t:"Scandale à la mairie",d:"Un journal révèle un système de pots-de-vin au conseil municipal. Un élu sera jugé aujourd'hui.",x:"Corruption et détournements +80 %, opinion –3.",fx:S=>{mul(['corrup','detour'],1.8);S.opinion-=3;S.force='corrup'}},
+ {id:'blackout',w:.5,min:2,img:'night',t:"Panne de courant géante",d:"La ville est plongée dans le noir pendant 36 heures.",x:"Cambriolages, vols et vols de câbles +35 %.",fx:S=>{mul(['camb','vol','voiture','cuivre'],1.35);S.shops*=.98}},
+ {id:'tour',w:.35,min:6,img:'party',t:"Le Tour de France passe par Valbrume",d:"Les caméras du monde entier sont braquées sur la ville.",fx:S=>{if(index()<110){S.tour*=1.35;S.budget+=250;return"Tout se passe bien : touristes +35 %, +250 k€."}S.tour*=.85;S.opinion-=5;return"Les reportages montrent une ville dangereuse : touristes –15 %, opinion –5 %."}},
+ {id:'elections',w:.4,min:7,img:'crowd',t:"Élections municipales",d:"La campagne s'est jouée sur la sécurité et la justice.",fx:S=>{if(S.opinion>=55){S.budget+=300;return"Le candidat qui vous soutient l'emporte : +300 k€ de budget."}S.budget-=200;S.opinion-=5;return"Le nouveau maire vous est hostile : –200 k€ et –5 % d'opinion."}}
+];
+function rollEvent(){if(S.day<2||Math.random()>.3)return null;
+ const ok=EVT.filter(e=>S.day>=e.min&&e.id!==S.lastEv&&(!e.cond||e.cond(S)));
+ let r=Math.random()*ok.reduce((a,e)=>a+e.w,0);const e=ok.find(x=>(r-=x.w)<0)||ok[0];S.lastEv=e.id;return e}
+function eventView(){
+ const e=EVT.find(x=>x.id===S.ev.id);
+ if(!S.ev.base){S.ev.base=1;const r=e.fx&&e.fx(S);S.ev.r0=typeof r==='string'?r:e.x||'';S.opinion=clamp(S.opinion,0,100)}
+ autosave('event');stats();
+ const done=S.ev.done||!e.ch;
+ $('#stage').innerHTML=`<article class="paper">${scene(e.img)}<div class="dhead"><span>Flash spécial · jour ${S.day}</span><span class="tag grave">Événement</span></div><h2>${e.t}</h2><p class="facts">${e.d}</p>${S.ev.r0?`<p class="hint">${S.ev.r0}</p>`:''}${S.ev.r?`<p class="facts"><b>${S.ev.r}</b></p>`:''}</article>
+ <div class="bench">${done?`<button class="go alt" id="evgo">Ouvrir les audiences du jour ${S.day}</button>`:`<h3>Votre décision</h3><div class="acts">${e.ch.map((c,i)=>`<button class="act" data-c="${i}"><span>${c[0]}<small>${c[1]}</small></span></button>`).join('')}</div>`}</div>`;
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=e.ch[+b.dataset.c],r=c[2](S);S.ev.r=typeof r==='string'?r:c[0]+' : '+c[1]+'.';S.ev.done=1;S.opinion=clamp(S.opinion,0,100);
+  if(S.coup){window.scrollTo(0,0);return news(['Les militaires ferment le tribunal de Valbrume'],['Renversé par un coup d\'État',S.ev.r])}eventView()});
+ if($('#evgo'))$('#evgo').onclick=()=>{S.ev=null;window.scrollTo(0,0);cases()};
+}
+
 function init(cfg,slot,name){
  S={cfg,slot,name,phase:'intro',day:1,idx:0,opinion:cfg.opinion,budget:cfg.budget,others:Math.round(cfg.cap*.93),cap:cfg.cap,inmates:[],rate:{},prev:{},start:{},rep:{},events:[],cases:[],judged:0,errors:0,recid:0,
-  boost:{prev:0,police:0,fisc:0},num:RI(1100,1900),m2:3200,shops:640,tour:18000,popu:84000,ageSum:0,scandal:0,ageN:0,harm:0,pubLost:0,recovered:0};
+  boost:{prev:0,police:0,fisc:0,grave:0},num:RI(1100,1900),m2:3200,shops:640,tour:18000,popu:84000,ageSum:0,scandal:0,ageN:0,harm:0,pubLost:0,recovered:0};
  S.p={m2:S.m2,shops:S.shops,tour:S.tour,popu:S.popu};
  CR.forEach(c=>{S.rate[c.id]=S.prev[c.id]=S.start[c.id]=c.base*(.85+.15*cfg.anim);S.rep[c.id]=0});
- shell(true);intro();
+ migrate();shell(true);intro();
 }
 
 function genDil(){
@@ -492,11 +661,12 @@ function genDil(){
   ev:R(.9,.99),guilty:true,circ:[],exp:x.g,fact:x.t,vict:x.v,dmg:x.d||0,itt:x.itt||0,dead:x.dead,lieu:pick(LIEU.pet),when:`un ${pick(['lundi','mardi','jeudi','samedi'])} vers ${RI(0,23)} h`,
   proof:'aveux complets',quote:x.q,req:label(x.g+R(0,1.2))+' : '+x.con,def:'la relaxe : '+x.pro,no:++S.num};
 }
-function genCase(){
- if(Math.random()<.14)return genDil();
- const ws=CR.map(c=>Math.sqrt(S.rate[c.id])*(.6+c.g/10));
- let r=Math.random()*ws.reduce((a,b)=>a+b),i=0;while(r>ws[i]&&i<ws.length-1){r-=ws[i];i++}
- const c=CR[i],sc=pick(c.sc),f=Math.random()<.3,e=f?'e':'',age=RI(c.age[0],c.age[1]);
+function genCase(fid){
+ if(!fid&&Math.random()<.14)return genDil();
+ let c=BY[fid];
+ if(!c){const ws=CR.map(c=>Math.sqrt(S.rate[c.id])*(.6+c.g/10));
+  let r=Math.random()*ws.reduce((a,b)=>a+b),i=0;while(r>ws[i]&&i<ws.length-1){r-=ws[i];i++}c=CR[i]}
+ const sc=pick(c.sc),f=!c.male&&Math.random()<.3,e=f?'e':'',age=RI(c.age[0],c.age[1]);
  const prof=age<19&&!c.col?pick(['lycéen'+(f?'ne':''),'apprenti'+e,'sans emploi']):c.col&&sc[0].includes(',')?sc[0].split(',')[0]:pick(c.col?PCOL:PPOP);
  const fact=c.col&&sc[0].includes(',')?sc[0].slice(sc[0].indexOf(',')+2):sc[0];
  const dmg=sc[3]?nice(R(sc[2],sc[3])):0,itt=sc[4]>0?RI(Math.ceil(sc[4]/3),sc[4]):0,dead=sc[4]<0;
@@ -510,18 +680,21 @@ function genCase(){
  if(dmg>1e5)mod+=.8;if(dmg>1e6)mod+=.7;if(itt>20)mod+=.6;
  const exp=clamp(c.g+mod,.5,11);
  return{c,f,e,name:pick(f?FN.f:FN.m)+' '+pick(LN),age,prof,sit:SIT(e),rec,ev,guilty:Math.random()<ev,circ,exp,
-  fact:fact.replace('{m}',eur(dmg)),vict:sc[1].replace('{a}',RI(19,86)),dmg,itt,dead,pub:!!sc[6],
+  fact:fact.replace('{m}',eur(dmg)).replace(/\{e\}/g,e),vict:sc[1].replace('{a}',RI(19,86)),dmg,itt,dead,pub:!!sc[6],
   lieu:pick(LIEU[c.fam]),when:c.col?`de ${2026-RI(2,7)} à 2026`:`un ${pick(['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'])} vers ${RI(0,23)} h`,
-  proof:ev<.6?pick(PROOFW):pick(c.fam==='num'?PROOFN:c.col||c.fam==='arg'?PROOFC:PROOF),quote:sc[5]!==undefined&&sc[5]!==''?sc[5]:pick(c.col?Q.col:c.fam==='vio'?Q.vio:Q.pop),
+  proof:ev<.6?pick(PROOFW):pick(c.fam==='num'?PROOFN:c.col||c.fam==='arg'?PROOFC:PROOF),quote:sc[5]!==undefined&&sc[5]!==''?sc[5]:pick(c.col?Q.col:c.fam==='vio'||c.fam==='grave'?Q.vio:Q.pop),
   req:label(clamp(exp+R(0,1.6),.8,11.5)),def:ev<.6?'la relaxe, faute de preuves':label(clamp(exp-R(1,3),0,11)),no:++S.num};
 }
-function newDay(){S.cases=Array.from({length:S.cfg.per},genCase);S.idx=0;caseView()}
+function newDay(){S.dayS=[];const e=rollEvent();if(e){S.ev={id:e.id};return eventView()}cases()}
+function cases(){const f=S.force;S.force=null;S.cases=Array.from({length:S.cfg.per},(_,i)=>genCase(i?0:f));S.idx=0;caseView()}
 function sched(d,type,k,conv){S.events.push({day:S.day+d-1,type,k,conv})}
 
 function stats(){
  const ix=index(),p=pop();
- const st=[['Jour',S.day+(S.cfg.days?' / '+S.cfg.days:' / ∞')],['Audience',Math.min(S.idx+1,S.cfg.per)+' / '+S.cfg.per],['Opinion',Math.round(S.opinion)+' %',S.opinion<25],['Budget',fmt(S.budget)+' k€',S.budget<0],['Prison',p+' / '+S.cap,p>S.cap],['Criminalité',Math.round(ix),ix>140]];
- $('#stats').innerHTML=st.map(s=>`<div class="st${s[2]?' warn':''}"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
+ const cn=capNow(),av=avg(),M=(l,v,w,c)=>`<div class="mt"><span>${l}</span><b>${v}</b><div class="m"><i style="--w:${clamp(w,2,100)}%;--c:var(--${c})"></i></div></div>`;
+ $('#stats').innerHTML=M('Jour',S.day+(S.cfg.days?' / '+S.cfg.days:''),S.cfg.days?S.day/S.cfg.days*100:100,'acc')+M('Opinion',Math.round(S.opinion)+' %',S.opinion,tone(S.opinion,50,25))
+  +M('Budget',fmt(S.budget)+' k€',(S.budget+800)/(S.cfg.budget+800)*70,tone(S.budget,300,0))+M('Prison',p+' / '+cn,p/cn*100,p>cn?'bad':p>cn*.9?'warn':'good')
+  +M('Criminalité',Math.round(ix),ix/2.5,ix<110?'good':ix<160?'warn':'bad')+M('Note',av==null?'—':av+' / 100',av??0,av==null?'mut':tone(av,70,45));
  const dv=(v,o,inv)=>{const d=(v/o-1)*100;return Math.abs(d)<.5?'':`<span class="d ${(d>0)!==!!inv?'dn':'up'}">${d>0?'+':''}${Math.round(d)} %</span>`};
  const ageAvg=S.ageN?(S.ageSum/S.ageN).toFixed(1).replace('.',',')+' ans':'—';
  let h=`<h3>La ville</h3><div class="kv">
@@ -540,18 +713,19 @@ function stats(){
  <h3>Criminalité</h3><div class="ix"><b>${Math.round(ix)}</b><span>indice (100 au départ) · faits par mois</span></div>`;
  h+=FAM.map(([fid,fn])=>{const cs=CR.filter(c=>c.fam===fid),tot=cs.reduce((a,c)=>a+S.rate[c.id],0),pt=cs.reduce((a,c)=>a+S.prev[c.id],0);
   return`<details data-f="${fid}"${open.has(fid)?' open':''}><summary><span>${fn}</span><span>${fmt(tot)}${dv(tot,pt,true)}</span></summary>`+
-  cs.map(c=>{const v=S.rate[c.id],rt=v/c.base,col=rt>1.5?'var(--bad)':rt>1.1?'#e0a84a':'var(--good)';
+  cs.map(c=>{const v=S.rate[c.id],rt=v/c.base,col=rt>1.5?'var(--bad)':rt>1.1?'var(--warn)':'var(--good)';
    return`<div class="row"><div class="l"><span>${c.n}</span><b>${fmt(v)}${dv(v,S.prev[c.id],true)}</b></div><div class="bar"><i style="width:${clamp(rt/3*100,3,100)}%;background:${col}"></i></div></div>`}).join('')+'</details>'}).join('');
  $('#city').innerHTML=h;
  document.querySelectorAll('#city details').forEach(d=>d.addEventListener('toggle',()=>{d.open?open.add(d.dataset.f):open.delete(d.dataset.f)}));
 }
 
-const RULES=()=>`<p class="facts">Chaque jour, ${S?S.cfg.per:'plusieurs'} affaires : vols d'oranges, braquages, piratages, marchands de sommeil, pollution, poules lâchées au conseil municipal, et parfois de vrais cas de conscience. Lisez le dossier, écoutez les deux parties, puis composez votre jugement : prison, sursis, bracelet, TIG, amende, indemnisation, interdictions… cumulables et réglables.</p>
- <dl class="meta"><dt>Trop clément</dt><dd>Le délit se répand, parfois avec d'autres (le trafic nourrit les violences, le recel nourrit les cambriolages), et les relaxés récidivent.</dd>
+const RULES=()=>`<p class="facts">Chaque jour, ${S?S.cfg.per:'plusieurs'} affaires : incivilités absurdes, vols, escroqueries, piratages, mais aussi violences conjugales, viols, meurtres et terrorisme, et parfois de vrais cas de conscience. Lisez le dossier, puis composez votre jugement en cumulant les peines.</p>
+ <dl class="meta"><dt>Réussite</dt><dd>Chaque verdict reçoit une note de justesse sur 100. La zone verte de la jauge montre la peine attendue, et le risque d'erreur judiciaire s'affiche quand les preuves sont fragiles.</dd>
+ <dt>Trop clément</dt><dd>Le délit se répand, parfois avec d'autres (le trafic nourrit les violences, le recel nourrit les cambriolages), et les relaxés récidivent.</dd>
  <dt>Trop sévère</dt><dd>La prison déborde, coûte cher et finit en mutinerie. Une peine absurde pour un délit absurde ridiculise le tribunal.</dd>
- <dt>Preuves faibles</dt><dd>Condamner un innocent peut finir en erreur judiciaire.</dd>
- <dt>La ville</dt><dd>La criminalité fait baisser les prix de l'immobilier, les commerces, le tourisme, et donc les recettes.</dd>
- <dt>Défaite</dt><dd>Opinion à 0 %, budget sous –800 k€ ou indice de criminalité à 250.</dd></dl>`;
+ <dt>Événements</dt><dd>Attentats, crises, manifestations, émeutes, grèves, coup d'État… Certains exigent une décision qui peut sauver ou faire tomber votre mandat.</dd>
+ <dt>La ville</dt><dd>La criminalité fait baisser l'immobilier, les commerces et le tourisme, donc les recettes.</dd>
+ <dt>Défaite</dt><dd>Opinion à 0 %, budget sous –800 k€, criminalité à 250, ou un coup d'État que la ville ne soutient pas.</dd></dl>`;
 function intro(){
  stats();autosave('intro');
  $('#stage').innerHTML=`<article class="paper"><div class="dhead"><span>Prise de fonctions · ${esc(S.name)}</span><span class="tag">${esc(S.cfg.label)} · ${S.cfg.days?S.cfg.days+' jour'+(S.cfg.days>1?'s':''):'mandat infini'}</span></div>
@@ -564,8 +738,8 @@ function caseView(){
  const evl=k.ev<.5?'faibles':k.ev<.7?'moyennes':k.ev<.88?'solides':'accablantes';
  const harm=[k.dmg?eur(k.dmg):'',k.itt?k.itt+' jours d\'ITT':'',k.dead?'victime décédée':''].filter(Boolean).join(' · ')||'aucun préjudice chiffré';
  const ln=!k.dil&&LINK[k.c.id]?`<p class="hint">Effet domino : la clémence ici encourage aussi ${LINK[k.c.id].map(i=>BY[i].n.toLowerCase()).join(' et ')}.</p>`:k.dil?`<p class="hint">Cas de conscience : la loi est claire, l'opinion beaucoup moins. Une relaxe peut créer un précédent.</p>`:'';
- const cls=k.dil?' dil':k.c.id==='incivil'?' abs':'';
- $('#stage').innerHTML=`<article class="paper"><div class="dhead"><span>Affaire n° 2026-${k.no}</span><span class="tag${cls}">${k.c.n}</span></div>
+ const cls=k.dil?' dil':k.c.id==='incivil'?' abs':k.c.fam==='grave'?' grave':'';
+ $('#stage').innerHTML=`<article class="paper">${scene(SCN[k.c.fam]||'court')}<div class="dhead"><span>Affaire n° 2026-${k.no} · audience ${S.idx+1}/${S.cfg.per}</span><span class="tag${cls}">${k.c.n}</span></div>
  <h2>${k.name}</h2><p class="who">${k.age} ans · ${k.prof} · ${k.sit}</p>
  <p class="facts">L'accusé${k.e} ${k.fact}.</p>
  <dl class="meta"><dt>Victime</dt><dd>${k.vict}</dd><dt>Préjudice</dt><dd>${harm}</dd>
@@ -575,10 +749,10 @@ function caseView(){
  ${k.circ.length?`<dt>Contexte</dt><dd>${k.circ.join(' · ')}</dd>`:''}</dl>
  ${k.quote?`<p class="quote">À la barre : « ${k.quote} »</p>`:''}${ln}
  <div class="pleas"><div><h4>Le procureur requiert</h4><p>${k.req}.</p></div><div><h4>La défense demande</h4><p>${k.def}.</p></div></div></article>
- <div class="bench"><h3>Votre jugement</h3><p class="note" style="margin:0 0 6px">Cumulez autant de sanctions que vous voulez. Aucune sanction cochée = relaxe.</p><div id="sans"></div>
+ <div class="bench"><h3>Votre jugement</h3><p class="note" style="margin:0">Cumulez les peines. Rien de coché = relaxe.</p><div id="sans"></div>
  <div class="sum" id="sum"></div><button class="go" id="go"></button></div>`;
  benchView();
- $('#go').onclick=verdict;
+ $('#go').onclick=()=>{window.scrollTo(0,0);verdict()};
 }
 const avail=(s,k)=>s.need==='dmg'?(k.dmg>0||k.itt>0||k.dead):s.need==='money'?(!k.dil&&k.dmg>=1000&&['arg','bien','num','rue','env'].includes(k.c.fam)):true;
 const rel=(s,k)=>!!s.on&&(s.on.includes(k.c.id)||s.on.includes(k.c.fam));
@@ -589,9 +763,12 @@ function pval(s,x,k){const t=s.p.t;
  return x>=11?'définitive':x+' an'+(x>1?'s':'')}
 function benchView(){
  const k=S.cases[S.idx];let g='';
- $('#sans').innerHTML=[...new Set(SAN.map(s=>s.g))].map(gr=>{const ss=SAN.filter(s=>s.g===gr&&avail(s,k));if(!ss.length)return'';
+ // compacité : peines complémentaires hors sujet masquées derrière un bouton
+ const shown=s=>s.g!=='Peines complémentaires'||sel.all||rel(s,k)||sel.on[s.id],hid=SAN.filter(s=>avail(s,k)&&!shown(s)).length;
+ $('#sans').innerHTML=[...new Set(SAN.map(s=>s.g))].map(gr=>{const ss=SAN.filter(s=>s.g===gr&&avail(s,k)&&shown(s));if(!ss.length)return'';
   return`<h4 class="gh">${gr}</h4><div class="sgrid">`+ss.map(s=>{const on=!!sel.on[s.id];
-   return`<div class="sn${on?' on':''}${s.g.startsWith('Peines abolies')?' ab':''}"><button class="tg" data-s="${s.id}" aria-pressed="${on}"><span>${s.n}${s.d?`<small>${s.d}</small>`:''}</span></button>${on&&s.p?`<div class="pr"><label for="r-${s.id}"><span>${s.p.t==='p'?'Part':s.p.t==='a'?'Montant':s.p.t==='h'?'Heures':'Durée'}</span><b id="l-${s.id}">${pval(s,sel.v[s.id],k)}</b></label><input id="r-${s.id}" type="range" min="${s.p.min}" max="${s.p.max}" step="${s.p.step||1}" value="${sel.v[s.id]}"></div>`:''}</div>`}).join('')+'</div>'}).join('');
+   return`<div class="sn${on?' on':''}${s.g.startsWith('Peines abolies')?' ab':''}"><button class="tg" data-s="${s.id}" aria-pressed="${on}"><span>${s.n}${s.d?`<small>${s.d}</small>`:''}</span></button>${on&&s.p?`<div class="pr"><label for="r-${s.id}"><span>${s.p.t==='p'?'Part':s.p.t==='a'?'Montant':s.p.t==='h'?'Heures':'Durée'}</span><b id="l-${s.id}">${pval(s,sel.v[s.id],k)}</b></label><input id="r-${s.id}" type="range" min="${s.p.min}" max="${s.p.max}" step="${s.p.step||1}" value="${sel.v[s.id]}"></div>`:''}</div>`}).join('')+'</div>'}).join('')+(hid?`<button class="mbtn more" id="more">+ ${hid} autres peines complémentaires</button>`:'');
+ if($('#more'))$('#more').onclick=()=>{sel.all=1;benchView()};
  document.querySelectorAll('.tg').forEach(b=>b.onclick=()=>{const id=b.dataset.s;sel.on[id]=!sel.on[id];
   if(sel.on[id]&&id==='perp')sel.on.prison=sel.on.sursis=sel.on.bracelet=sel.on.mort=false;
   if(sel.on[id]&&id==='mort')sel.on.prison=sel.on.sursis=sel.on.bracelet=sel.on.perp=sel.on.tig=false;
@@ -623,6 +800,9 @@ function parts(k){const o=sel.on,v=sel.v,P=[],y=id=>v[id]>=11?'à titre définit
  if(o.animal)P.push('interdiction de détenir un animal '+y('animal'));
  if(o.soins)P.push('obligation de soins '+y('soins'));
  if(o.stage)P.push('stage de citoyenneté');
+ if(o.fijais)P.push('inscription au fichier des auteurs d\'infractions sexuelles');
+ if(o.suivi)P.push('suivi socio-judiciaire '+y('suivi'));
+ if(o.parent)P.push('retrait de l\'autorité parentale');
  return P}
 function sevCalc(k){const o=sel.on,v=sel.v,cs=[];let b=0;
  if(o.perp)cs.push(11);if(o.mort)cs.push(12);if(o.mutil)cs.push(8);
@@ -636,13 +816,17 @@ function sevCalc(k){const o=sel.on,v=sel.v,cs=[];let b=0;
  const m=Math.max(...cs);return m+Math.min(1.5,.25*(cs.reduce((a,x)=>a+x,0)-m))+b}
 function sumView(){
  const k=S.cases[S.idx],P=parts(k),s=sevCalc(k),lb=s<.5?'Relaxe':s<2?'Légère':s<3.5?'Modérée':s<6?'Ferme':s<9?'Lourde':'Maximale';
- $('#sum').innerHTML=`<div class="sh"><b>Sévérité : ${lb}</b></div><div class="gauge"><i style="width:${clamp(s/11.5*100,2,100)}%"></i></div>${P.length?`<ul>${P.map(p=>`<li>${p}</li>`).join('')}</ul>`:'<p>Aucune sanction : l\'accusé'+k.e+' sera relaxé'+k.e+'.</p>'}`;
+ const X=v=>clamp(v/11.5*100,0,100),lo=k.dil?0:Math.max(0,k.exp-1.5),hi=Math.min(11.5,k.exp+(k.dil?1:1.5)),d=s-k.exp;
+ const st=sel.on.mort||sel.on.mutil?['ko','Peine abolie : scandale assuré']:!P.length?(k.dil||k.ev<.6||k.exp<2.5?['ok','Relaxe défendable']:['ko','Relaxe risquée : le dossier est sérieux'])
+  :d<-1.5?['wa','Plus clément que la peine attendue']:d>3.5?['ko','Bien plus sévère que la peine attendue']:d>1.5?['wa','Plus sévère que la peine attendue']:['ok','Dans la fourchette attendue'];
+ const risk=P.length&&k.ev<.75?`<div class="sh"><span>Risque d'erreur judiciaire</span><b class="${k.ev<.6?'ko':'wa'}">≈ ${Math.round((1-k.ev)*100)} %</b></div>`:'';
+ $('#sum').innerHTML=`<div class="aid"><div class="sh"><b>Sévérité : ${lb}</b><span class="${st[0]}">${st[0]==='ok'?'✓':'⚠'} ${st[1]}</span></div><div class="gauge" aria-hidden="true"><span class="zone" style="left:${X(lo)}%;width:${X(hi)-X(lo)}%"></span><i style="left:${X(s)}%"></i></div>${risk}</div>${P.length?`<ul>${P.map(p=>`<li>${p}</li>`).join('')}</ul>`:'<p>Aucune sanction : l\'accusé'+k.e+' sera relaxé'+k.e+'.</p>'}`;
  $('#go').textContent=P.length?'Rendre le verdict':'Relaxer l\'accusé'+k.e;
 }
 
 function spill(c,v){S.rep[c]+=v;(LINK[c]||[]).forEach(x=>S.rep[x]+=v*.4)}
 function verdict(){
- const k=S.cases[S.idx],o=sel.on,v=sel.v,s=sevCalc(k),c=k.c.id,re=[],fx=[],P=parts(k),conv=P.length>0,d=s-k.exp;let op=0;
+ const k=S.cases[S.idx],o=sel.on,v=sel.v,s=sevCalc(k),c=k.c.id,re=[],fx=[],P=parts(k),conv=P.length>0,d=s-k.exp;let op=0,off=0;
  const hard=o.mort?'mort':o.mutil?'mutil':!!(o.prison||o.perp||o.bracelet);
  let rm=1;if(o.soins&&rel(BY_S.soins,k))rm*=.5;if(o.tig||o.stage)rm*=.7;if(o.sejour)rm*=.4;if(o.prison||o.perp)rm*=.5;
  S.ageSum+=k.age;S.ageN++;S.harm+=k.dmg;if(k.pub)S.pubLost+=k.dmg;
@@ -681,7 +865,6 @@ function verdict(){
   if(o.indem){op+=1;fx.push(['Victime indemnisée à '+v.indem+' %','g'])}
   if(o.saisie&&k.guilty){const rc=k.dmg*v.saisie/100*.8;S.recovered+=rc;const b=rc/1000*(k.pub?.15:.05);S.budget+=b;op+=1;fx.push([eur(rc)+' saisis, +'+fmt(b)+' k€ au budget','g'])}
   if(o.saisie&&!k.guilty)fx.push(['Saisie contestée par la défense','n']);
-  let off=0;
   SAN.filter(x=>x.on&&o[x.id]).forEach(x=>{if(rel(x,k)){S.rep[c]-=.25;fx.push([x.n+' : mesure adaptée','g'])}else{off++;fx.push([x.n+' : hors sujet','b'])}});
   if(off>=2){op-=2;re.push(['Presse','« Un jugement fourre-tout » : des interdictions sans rapport avec les faits.'])}
   if(o.inelig&&k.pub){op+=2;re.push(['Opinion','L\'élu est écarté de la vie publique. La ville applaudit.'])}
@@ -697,6 +880,7 @@ function verdict(){
  S.opinion=clamp(S.opinion+op,0,100);
  fx.unshift([(op>=0?'+':'')+op+' opinion',op>0?'g':op<0?'b':'n']);
  if(!k.dil){const r=S.rep[c];fx.push([r>.3?k.c.n+' : signal de laxisme':r<-.3?k.c.n+' : effet dissuasif':k.c.n+' : effet neutre',r>.3?'b':r<-.3?'g':'n'])}
+ const sc=judge(k,s,conv,!!(o.mort||o.mutil),off);S.scT+=sc;S.scN++;S.dayS.push(sc);
  S.judged++;stats();
  const last=S.idx>=S.cfg.per-1;autosave('after');
  $('#stage').innerHTML=`<article class="paper"><div class="stamp${conv?'':' free'}">${o.mort?'PEINE CAPITALE':conv?'COUPABLE':'RELAXÉ'+(k.f?'E':'')}</div>
@@ -704,8 +888,9 @@ function verdict(){
  <p class="sent">${conv?'Condamné'+k.e+' à :':'Relaxé'+k.e+'. L\'accusé'+k.e+' ressort libre.'}</p>
  ${conv?`<ul class="plist">${P.map(p=>`<li>${p}</li>`).join('')}</ul>`:''}
  <ul class="react">${re.map(x=>`<li><b>${x[0]}</b>${x[1]}</li>`).join('')}</ul>
- <div class="fx">${fx.map(x=>`<span class="chip ${x[1]}">${x[0]}</span>`).join('')}</div></article>
- <div class="bench"><button class="go${last?' alt':''}" id="nx">${last?'Lever l\'audience : journal du soir':'Faire entrer l\'accusé suivant'}</button></div>`;
+ <div class="fx">${fx.map(x=>`<span class="chip ${x[1]}">${x[0]}</span>`).join('')}</div>${scoreBox(sc)}
+ <p class="note">${k.dil?'Cas de conscience : relaxe ou peine légère étaient défendables':'Peine attendue : '+label(k.exp)+(k.ev<.6?' · preuves faibles : la relaxe était défendable':'')}.</p></article>
+ <div class="bench"><button class="go${last?' alt':''}" id="nx">${last&&S.cfg.days&&S.day>=S.cfg.days?'Finir la partie':last?'Lever l\'audience : journal du soir':'Faire entrer l\'accusé suivant'}</button></div>`;
  $('#nx').onclick=()=>{window.scrollTo(0,0);if(last)endDay();else{S.idx++;caseView()}};
 }
 
@@ -723,13 +908,13 @@ function endDay(){
   if(ev.type==='error'){S.errors++;const hard=ev.conv===true;S.opinion-=hard?18:10;S.budget-=hard?200:60;
    if(hard)S.inmates.pop();H.unshift(`Erreur judiciaire : ${k.name} était innocent${k.e}. L'État indemnise`)}
   return false});
- const p=pop(),over=p>S.cap;
+ const p=pop(),cn=capNow(),over=p>cn;
  CR.forEach(c=>{let ch=R(-.025,.035)+(S.cfg.anim-1)*.02+.035*S.rep[c.id]+(over?.025:0)-(S.boost.prev>0?.03:0)
-  -(S.boost.police>0&&['vio','cout','stup','camb','braq'].includes(c.id)?.05:0)-(S.boost.fisc>0&&c.fam==='arg'?.06:0);
+  -(S.boost.police>0&&['vio','cout','stup','camb','braq'].includes(c.id)?.05:0)-(S.boost.fisc>0&&c.fam==='arg'?.06:0)-(S.boost.grave>0&&c.fam==='grave'?.08:0);
   S.rep[c.id]*=.6;S.rate[c.id]=Math.max(1,S.rate[c.id]*(1+ch))});
  if(Math.random()<.18*S.cfg.anim){const c=pick(CR.filter(x=>x.id!=='meur')),j=R(.3,1.2);S.rate[c.id]*=1+j;H.unshift(`Flambée : ${c.n.toLowerCase()} en hausse de ${Math.round(j*100)} % en une journée`)}
- if(over&&Math.random()<clamp((p-S.cap)/40,.15,.6)){S.budget-=200;S.opinion-=5;H.unshift(`Mutinerie à la maison d'arrêt : ${p} détenus pour ${S.cap} places`)}
- ['prev','police','fisc'].forEach(b=>S.boost[b]=Math.max(0,S.boost[b]-1));
+ if(over&&Math.random()<clamp((p-cn)/40,.15,.6)){S.budget-=200;S.opinion-=5;H.unshift(`Mutinerie à la maison d'arrêt : ${p} détenus pour ${cn} places`)}
+ ['prev','police','fisc','grave'].forEach(b=>S.boost[b]=Math.max(0,S.boost[b]-1));
  const ix=index();
  S.m2*=1+R(-.004,.008)-(ix-100)*.0005;
  S.shops+=(640*(1-.35*(ratio(COM)-1))-S.shops)*.35;
@@ -748,21 +933,29 @@ function endDay(){
   :S.budget<-800?['Faillite','La justice de Valbrume ne peut plus payer ses prisons. Le ministère vous démet.']
   :ix>=250?['La ville sombre dans le chaos','La criminalité a explosé. L\'État place Valbrume sous tutelle.']
   :S.cfg.days&&S.day>=S.cfg.days?['Mandat accompli','Vous avez tenu vos '+S.cfg.days+' jour'+(S.cfg.days>1?'s':'')+' à la tête du tribunal.']:null;
+ const ds=S.dayS.length?Math.round(S.dayS.reduce((a,b)=>a+b)/S.dayS.length):null;S.ds=ds;
+ S.hist.op.push(Math.round(S.opinion));S.hist.bud.push(Math.round(S.budget));S.hist.ix.push(Math.round(index()));if(ds!=null)S.hist.sc.push(ds);
  news(H,end);
 }
 
 function news(H,end){
- stats();act=null;S.H=H;S.end=end;autosave(end?'end':'news');
+ stats();act=null;S.H=H;S.end=end;
+ const r=end&&rec(end);
+ if(end&&!S.rec){S.rec=1;const h=loadHist();h.unshift(r);saveHist(h.slice(0,50))}
+ autosave(end?'end':'news');
  const top=CR.map(c=>[c,(S.rate[c.id]/S.prev[c.id]-1)*100]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,8);
  const cl=x=>Math.abs(x)<.5?'':x>0?'up':'dn',sg=x=>(x>0?'+':'')+Math.round(x)+' %';
  const tbl=`<h3>Les plus fortes variations</h3><table><thead><tr><th>Délit</th><th>Par mois</th><th>24 h</th><th>Depuis le début</th></tr></thead><tbody>${top.map(([c,d])=>{const t=(S.rate[c.id]/S.start[c.id]-1)*100;
   return`<tr><td>${c.n}</td><td>${fmt(S.rate[c.id])}</td><td class="${cl(d)}">${sg(d)}</td><td class="${cl(t)}">${sg(t)}</td></tr>`}).join('')}</tbody></table>`;
- let html=`<article class="paper"><div class="mast">Le Courrier de Valbrume</div><div class="date">Jour ${S.day} · édition du soir</div>
- <h2>${end?end[0]:H[0]}</h2>${end?`<p class="facts">${end[1]}</p>`:''}<ul class="heads">${(end?H:H.slice(1)).map(h=>`<li>${h}</li>`).join('')}</ul>${tbl}</article>`;
+ let html=`<article class="paper">${scene(end?'court':'night')}<div class="mast">Le Courrier de Valbrume</div><div class="date">Jour ${S.day} · édition du soir</div>
+ <h2>${end?end[0]:H[0]}</h2>${end?`<p class="facts">${end[1]}</p>`:''}<ul class="heads">${(end?H:H.slice(1)).map(h=>`<li>${h}</li>`).join('')}</ul>${S.ds!=null&&!end?scoreBox(S.ds,'Note du jour'):''}${charts()}${tbl}</article>`;
  if(end){
   const m=x=>`style="color:var(--mut)"`;
-  html+=`<div class="bench"><h3>Bilan du mandat</h3><dl class="meta" style="color:var(--ink)"><dt ${m()}>Jours tenus</dt><dd>${S.day}</dd><dt ${m()}>Jugements</dt><dd>${S.judged}</dd><dt ${m()}>Erreurs judiciaires</dt><dd>${S.errors}</dd><dt ${m()}>Récidives</dt><dd>${S.recid}</dd><dt ${m()}>Peines abolies prononcées</dt><dd>${S.scandal}</dd><dt ${m()}>Avoirs saisis</dt><dd>${eur(S.recovered)}</dd><dt ${m()}>Criminalité finale</dt><dd>${Math.round(index())} (100 au départ)</dd><dt ${m()}>Prix du m²</dt><dd>${fmt(S.m2)} € (3 200 € au départ)</dd><dt ${m()}>Opinion</dt><dd>${Math.round(S.opinion)} %</dd></dl><div class="row2"><button class="mbtn dark" data-m="menu">Menu</button><button class="go" id="again">Nouveau mandat</button></div></div>`;
-  $('#stage').innerHTML=html;$('#again').onclick=()=>{window.scrollTo(0,0);ng={d:'normal',cfg:{...DIFF[1]},slot:S.slot,name:''};newGame()};bindM();return;
+  html+=`<div class="bench"><h3>Bilan du mandat</h3>${gradeBox()}<dl class="meta" style="color:var(--ink)"><dt ${m()}>Jours tenus</dt><dd>${S.day}</dd><dt ${m()}>Jugements</dt><dd>${S.judged}</dd><dt ${m()}>Erreurs judiciaires</dt><dd>${S.errors}</dd><dt ${m()}>Récidives</dt><dd>${S.recid}</dd><dt ${m()}>Peines abolies prononcées</dt><dd>${S.scandal}</dd><dt ${m()}>Avoirs saisis</dt><dd>${eur(S.recovered)}</dd><dt ${m()}>Criminalité finale</dt><dd>${Math.round(index())} (100 au départ)</dd><dt ${m()}>Prix du m²</dt><dd>${fmt(S.m2)} € (3 200 € au départ)</dd><dt ${m()}>Opinion</dt><dd>${Math.round(S.opinion)} %</dd></dl><div class="row2"><button class="mbtn dark" data-m="menu">Menu</button><button class="go" id="again">Nouveau mandat</button></div></div>
+  <dialog class="pop" id="pop" aria-labelledby="poph"><div><h2 id="poph">Résumé de la partie</h2>${recap(r)}<div class="row2"><button class="mbtn" id="popx">Voir le journal</button><button class="go" id="popn">Nouveau mandat</button></div></div></dialog>`;
+  $('#stage').innerHTML=html;$('#again').onclick=$('#popn').onclick=()=>{window.scrollTo(0,0);ng={d:'normal',cfg:{...DIFF[1]},slot:S.slot,name:''};newGame()};bindM();
+  const d=$('#pop'),x=()=>d.close?d.close():d.removeAttribute('open');d.showModal?d.showModal():d.setAttribute('open','');d.scrollTop=0;
+  $('#popx').onclick=x;d.onclick=e=>{if(e.target===d)x()};return;
  }
  html+=`<div class="bench"><h3>Décision de la mairie</h3><div class="acts">${ACT.map(a=>`<button class="act" data-a="${a.id}" aria-pressed="false" ${S.budget<a.c?'disabled':''}><span>${a.n}<small>${a.d}</small></span><b>${a.c} k€</b></button>`).join('')}</div>
  <p class="note">Une mesure par jour au maximum. Les recettes viennent des commerces et du tourisme. Chaque détenu coûte 110 € par jour.</p>
@@ -772,7 +965,7 @@ function news(H,end){
  if($('#retire'))$('#retire').onclick=()=>{window.scrollTo(0,0);news(S.H,['Départ à la retraite','Vous quittez le tribunal après '+S.day+' jours de mandat. La ville vous remercie… ou pas.'])};
  $('#nd').onclick=()=>{
   const a=ACT.find(x=>x.id===act);
-  if(a){S.budget-=a.c;if(a.id==='cap')S.cap+=40;if(a.id==='prev')S.boost.prev=3;if(a.id==='police')S.boost.police=3;if(a.id==='fisc')S.boost.fisc=3;if(a.id==='tour')S.tour*=1.08}
+  if(a){S.budget-=a.c;if(a.id==='cap')S.cap+=40;if(a.id==='prev')S.boost.prev=3;if(a.id==='police')S.boost.police=3;if(a.id==='fisc')S.boost.fisc=3;if(a.id==='rens')S.boost.grave=3;if(a.id==='tour')S.tour*=1.08}
   S.day++;window.scrollTo(0,0);newDay()};
 }
 
@@ -795,16 +988,15 @@ let OP={anim:true,big:false,gauge:true,hints:true};
 try{Object.assign(OP,JSON.parse(localStorage.getItem('tv-opts')||'{}'))}catch(e){}
 function applyOpts(){const r=document.documentElement.classList;r.toggle('noanim',!OP.anim);r.toggle('big',OP.big);r.toggle('nohint',!OP.hints);r.toggle('nogauge',!OP.gauge);try{localStorage.setItem('tv-opts',JSON.stringify(OP))}catch(e){}}
 function shell(game){document.querySelector('.wrap').classList.toggle('solo',!game);$('#mb').hidden=!game;if(!game)$('#stats').innerHTML=''}
-const ixOf=s=>{let t=0,w=0;CR.forEach(c=>{t+=c.g*s.rate[c.id]/c.base;w+=c.g});return 100*t/w};
-function bindM(){document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{window.scrollTo(0,0);({cont:()=>loadSlot(lastSlot()),new:()=>{ng=null;newGame()},load:()=>{ui={};loadView()},opt:()=>{ui={};optView()},help:helpView,menu:menu})[b.dataset.m]()})}
+const ixOf=s=>{let t=0,w=0;CR.forEach(c=>{t+=c.g*(s.rate[c.id]??c.base)/c.base;w+=c.g});return 100*t/w};
+function bindM(){document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{window.scrollTo(0,0);({cont:()=>loadSlot(lastSlot()),new:()=>{ng=null;newGame()},load:()=>{ui={};loadView()},opt:()=>{ui={};optView()},hist:()=>{ui={};histView()},help:helpView,menu:menu})[b.dataset.m]()})}
 
 function menu(){S=null;shell(false);
  const sl=loadSlots(),l=lastSlot(),c=l!=null&&sl[l]&&sl[l].S.phase!=='end'?sl[l]:null;
- $('#stage').innerHTML=`<article class="paper"><div class="dhead"><span>Menu principal</span><span class="tag">Valbrume, 84 000 habitants</span></div>
+ $('#stage').innerHTML=`<article class="paper">${scene('court')}<div class="dhead"><span>Menu principal</span><span class="tag">Valbrume, 84 000 habitants</span></div>
  <h2>Tribunal de Valbrume</h2><p class="facts">Présidez le tribunal d'une ville et regardez-la changer au fil de vos verdicts.</p>
- <svg class="hero" viewBox="0 0 400 120" aria-hidden="true"><rect x="0" y="96" width="400" height="24" fill="#241a12"/><g fill="#3a2a1f"><rect x="20" y="40" width="40" height="56"/><rect x="70" y="20" width="30" height="76"/><rect x="290" y="30" width="34" height="66"/><rect x="335" y="50" width="45" height="46"/></g><g fill="#241a12"><path d="M130 50 200 18 270 50z"/><rect x="138" y="50" width="124" height="8"/><g><rect x="146" y="60" width="10" height="36"/><rect x="170" y="60" width="10" height="36"/><rect x="194" y="60" width="10" height="36"/><rect x="218" y="60" width="10" height="36"/><rect x="242" y="60" width="10" height="36"/></g><rect x="132" y="90" width="136" height="6"/></g><g fill="#c8a04a"><circle cx="200" cy="36" r="5"/><rect x="26" y="50" width="6" height="8"/><rect x="44" y="64" width="6" height="8"/><rect x="78" y="32" width="5" height="7"/><rect x="300" y="44" width="6" height="8"/><rect x="345" y="62" width="6" height="8"/></g></svg>
  <div class="mlist">${c?`<button class="go" data-m="cont">Continuer « ${esc(c.name)} »<small>Jour ${c.S.day} / ${c.S.cfg.days||'∞'} · ${esc(c.diff)}</small></button>`:''}
- <button class="go alt" data-m="new">Nouvelle partie</button><button class="mbtn" data-m="load">Sauvegardes</button><button class="mbtn" data-m="opt">Options</button><button class="mbtn" data-m="help">Comment jouer</button></div></article>`;
+ <button class="go alt" data-m="new">Nouvelle partie</button><button class="mbtn" data-m="load">Sauvegardes</button><button class="mbtn" data-m="hist">Historique des parties</button><button class="mbtn" data-m="opt">Options</button><button class="mbtn" data-m="help">Comment jouer</button></div></article>`;
  bindM();
 }
 function newGame(){
@@ -831,7 +1023,8 @@ function newGame(){
  $('#begin').onclick=()=>{window.scrollTo(0,0);init({...ng.cfg,days:ng.days??ng.cfg.days,label:D.n},ng.slot,ng.name.trim()||'Mandat '+(ng.slot+1))};
  bindM();
 }
-function loadSlot(i){const s=loadSlots()[i];if(!s)return menu();S=s.S;shell(true);
+function loadSlot(i){const s=loadSlots()[i];if(!s)return menu();S=s.S;migrate();shell(true);
+ if(S.phase==='event'&&S.ev)return eventView();
  if(S.phase==='end')return news(S.H,S.end);if(S.phase==='news')return news(S.H,null);if(S.phase==='intro')return intro();
  if(S.phase==='after'){if(S.idx>=S.cfg.per-1)return endDay();S.idx++}
  caseView()}
@@ -855,8 +1048,26 @@ function loadView(){
  if($('#dlok'))$('#dlok').onclick=()=>{const a=loadSlots();a[ui.del]=null;writeSlots(a);if(lastSlot()===ui.del)try{localStorage.removeItem('tv-last')}catch(e){};ui={};loadView()};
  bindM();
 }
+let memH=[];
+function loadHist(){try{const v=JSON.parse(localStorage.getItem('tv-hist')||'null');if(Array.isArray(v))return v}catch(e){}return memH.slice()}
+function saveHist(a){memH=a.slice();try{localStorage.setItem('tv-hist',JSON.stringify(a))}catch(e){}}
+function histView(){
+ const h=loadHist(),best=h.length?Math.max(...h.map(x=>x.score)):0,r=h[ui.h];
+ if(r){$('#stage').innerHTML=`<article class="paper"><div class="dhead"><span>Historique · ${new Date(r.date).toLocaleDateString('fr-FR')}</span></div><h2>${esc(r.name)}</h2>${recap(r)}</article>
+  <div class="bench"><div class="row2"><button class="mbtn" id="hback">Retour à l'historique</button><button class="mbtn" data-m="menu">Menu</button></div></div>`;
+  $('#hback').onclick=()=>{ui={};histView()};bindM();return}
+ $('#stage').innerHTML=`<article class="paper"><div class="dhead"><span>Historique</span>${h.length?`<span class="tag">${h.length} partie${h.length>1?'s':''} · record ${best} / 100</span>`:''}</div><h2>Parties terminées</h2>
+ ${h.length?`<table><thead><tr><th>Partie</th><th>Jours</th><th>Note</th><th>Fin</th></tr></thead><tbody>${h.map(x=>{const c=cls3(grade(x.score)[1]);return`<tr class="hr1"><td><button class="lnk">${esc(x.name)} ›</button><br><small class="note">${esc(x.diff)} · ${new Date(x.date).toLocaleDateString('fr-FR')} · ${x.judged} jugements</small></td><td>${x.days}</td><td><b class="${c}">${letter(x.score)}</b> ${x.score}</td><td style="white-space:normal">${esc(x.end)}</td></tr>`}).join('')}</tbody></table>
+ ${h.length>1?`<div class="charts">${chart('Note finale par partie',h.map(x=>x.score).reverse(),' /100',50,1,'Partie')}</div>`:''}`
+ :'<p class="facts">Aucune partie terminée pour l\'instant. Finissez un mandat, ou prenez votre retraite, pour le retrouver ici.</p>'}</article>
+ <div class="bench">${ui.wipeH?'<p class="warnt">Effacer tout l\'historique ? C\'est définitif.</p>':''}<div class="row2"><button class="mbtn dark" data-m="menu">Retour au menu</button>${!h.length?'':ui.wipeH?'<button class="go" id="hwok">Effacer l\'historique</button>':'<button class="mbtn dark danger" id="hwipe">Effacer l\'historique</button>'}</div></div>`;
+ document.querySelectorAll('.hr1').forEach((tr,i)=>tr.onclick=()=>{window.scrollTo(0,0);ui={h:i};histView()});
+ if($('#hwipe'))$('#hwipe').onclick=()=>{ui={wipeH:1};histView()};
+ if($('#hwok'))$('#hwok').onclick=()=>{saveHist([]);ui={};histView()};
+ bindM();
+}
 function optView(){
- const T=[['anim','Animations','Tampons, dossiers qui tombent sur le bureau'],['big','Grand texte','Dossiers et sanctions plus lisibles'],['gauge','Jauge de sévérité','Affichée pendant que vous composez le jugement'],['hints','Indices sur les dossiers','Effets domino et cas de conscience']];
+ const T=[['anim','Animations','Tampons, dossiers qui tombent sur le bureau'],['big','Grand texte','Dossiers et sanctions plus lisibles'],['gauge','Aide au jugement','Zone verte de la peine attendue et risque d\'erreur judiciaire'],['hints','Indices sur les dossiers','Effets domino et cas de conscience']];
  $('#stage').innerHTML=`<article class="paper"><div class="dhead"><span>Options</span></div><h2>Réglages</h2><p class="facts">Ces réglages valent pour toutes les parties.</p></article>
  <div class="bench"><div class="slots">${T.map(([k,n,d])=>`<div class="sn${OP[k]?' on':''}"><button class="tg" data-o="${k}" aria-pressed="${OP[k]}"><span>${n}<small>${d}</small></span></button></div>`).join('')}</div>
  <h3 style="margin-top:18px">Données</h3>${ui.wipe?`<p class="warnt">Effacer les 4 sauvegardes ? C'est définitif.</p><div class="row2"><button class="mbtn dark" id="cx">Annuler</button><button class="go" id="wok">Tout effacer</button></div>`:`<button class="mbtn dark danger" id="wipe">Effacer toutes les sauvegardes</button>`}

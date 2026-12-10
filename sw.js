@@ -1,5 +1,5 @@
 // Tribunal de Valbrume : fonctionne hors connexion après la première visite.
-const CACHE = 'tribunal-v1';
+const CACHE = 'tribunal-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
