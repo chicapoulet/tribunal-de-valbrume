@@ -29,7 +29,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html.noanim *{animation:none!important;transition:none!important}
 html.big .paper{font-size:17px}html.big .facts{font-size:20px}html.big .tg{font-size:16px}
-html.nohint .hint{display:none}html.nogauge .aid{display:none}
+html.nohint .hint{display:none}
 .top{padding:8px max(3vw,10px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);max-width:1200px;margin:0 auto}
 .brand{display:flex;gap:8px;align-items:center}
 .brand h1{font-size:19px;color:var(--acc)}
@@ -118,9 +118,6 @@ th{font-size:11px;color:var(--brown)}
 .sum ul,.plist{margin:6px 0 0;padding-left:20px}.sum p{margin:6px 0 0}
 .plist{font-size:16px;margin:0 0 10px}
 .sh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:14px}
-.gauge{position:relative;height:10px;background:#d6c7a8;border-radius:5px;margin:6px 0}
-.gauge .zone{position:absolute;top:0;bottom:0;background:var(--good);opacity:.5;border-radius:5px}
-.gauge i{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;background:var(--pink);border-radius:2px;transition:left .3s}
 .note{font-size:12px;color:var(--mut);margin:8px 0 0}
 .score{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font:600 14px "Source Sans 3",sans-serif;margin-top:12px}
 .grade{display:flex;gap:12px;align-items:center;margin-bottom:10px}
@@ -623,7 +620,7 @@ const EVT=[
   ch:[["Fonds d'urgence","–350 k€, opinion +8",S=>{S.budget-=350;S.opinion+=8}],["Attendre l'aide de l'État","Opinion –8, pillages +40 %",S=>{S.opinion-=8;mul(['camb','vol','cuivre'],1.4)}]]},
  {id:'festival',w:.9,min:2,img:'party',t:"Festival d'été",d:"Trois jours de concerts : la ville est pleine, les commerçants se frottent les mains.",x:"Tourisme +25 %, +180 k€ ; ivresse, vols, drogue et agressions sexuelles +30 %.",fx:S=>{S.tour*=1.25;S.budget+=180;mul(['ivresse','vol','stup','agsex'],1.3)}},
  {id:'subv',w:.7,min:2,img:'court',t:"Subvention du ministère",d:"Le ministère de la Justice salue la tenue du tribunal et débloque une enveloppe.",x:"+500 k€, opinion +3.",cond:S=>index()<110&&S.opinion>45,fx:S=>{S.budget+=500;S.opinion+=3}},
- {id:'audit',w:.6,min:5,img:'court',t:"Inspection du ministère",d:"Un inspecteur épluche tous vos jugements depuis le début du mandat.",fx:S=>{if((avg()??60)>=65){S.budget+=250;S.opinion+=5;return"Rapport élogieux : +250 k€ et +5 % d'opinion."}S.opinion-=8;return"Rapport sévère : vos jugements sont jugés incohérents (–8 % d'opinion). Visez la zone verte de la jauge."}},
+ {id:'audit',w:.6,min:5,img:'court',t:"Inspection du ministère",d:"Un inspecteur épluche tous vos jugements depuis le début du mandat.",fx:S=>{if((avg()??60)>=65){S.budget+=250;S.opinion+=5;return"Rapport élogieux : +250 k€ et +5 % d'opinion."}S.opinion-=8;return"Rapport sévère : vos jugements sont jugés incohérents (–8 % d'opinion). Proportionnez mieux vos peines."}},
  {id:'amnistie',w:.4,min:6,img:'court',t:"Amnistie présidentielle",d:"Le président gracie une partie des petits délinquants pour désengorger les prisons.",fx:S=>{const n=Math.round(S.others*.15);S.others-=n;S.opinion-=4;mul(CR.filter(c=>c.fam==='pet'||c.fam==='bien').map(c=>c.id),1.12);return n+" détenus libérés : la prison respire, mais les petits délits repartent (+12 %) et l'opinion baisse (–4 %)."}},
  {id:'cyber',w:.6,min:3,img:'net',t:"Cyberattaque géante",d:"Des pirates paralysent les services de la mairie et réclament une rançon.",
   ch:[["Payer la rançon","–200 k€ : services rétablis, mais piratages +30 %",S=>{S.budget-=200;mul(['pirate','phishing'],1.3)}],["Refuser","Services bloqués trois jours : –80 k€, opinion –4",S=>{S.budget-=80;S.opinion-=4}]]},
@@ -720,7 +717,7 @@ function stats(){
 }
 
 const RULES=()=>`<p class="facts">Chaque jour, ${S?S.cfg.per:'plusieurs'} affaires : incivilités absurdes, vols, escroqueries, piratages, mais aussi violences conjugales, viols, meurtres et terrorisme, et parfois de vrais cas de conscience. Lisez le dossier, puis composez votre jugement en cumulant les peines.</p>
- <dl class="meta"><dt>Réussite</dt><dd>Chaque verdict reçoit une note de justesse sur 100. La zone verte de la jauge montre la peine attendue, et le risque d'erreur judiciaire s'affiche quand les preuves sont fragiles.</dd>
+ <dl class="meta"><dt>Réussite</dt><dd>Chaque verdict reçoit une note de justesse sur 100 : une peine proportionnée aux faits, et pas de condamnation quand les preuves sont fragiles.</dd>
  <dt>Trop clément</dt><dd>Le délit se répand, parfois avec d'autres (le trafic nourrit les violences, le recel nourrit les cambriolages), et les relaxés récidivent.</dd>
  <dt>Trop sévère</dt><dd>La prison déborde, coûte cher et finit en mutinerie. Une peine absurde pour un délit absurde ridiculise le tribunal.</dd>
  <dt>Événements</dt><dd>Attentats, crises, manifestations, émeutes, grèves, coup d'État… Certains exigent une décision qui peut sauver ou faire tomber votre mandat.</dd>
@@ -815,12 +812,8 @@ function sevCalc(k){const o=sel.on,v=sel.v,cs=[];let b=0;
  if(!cs.length)return b?.8+b:(o.indem||o.saisie?.8:0);
  const m=Math.max(...cs);return m+Math.min(1.5,.25*(cs.reduce((a,x)=>a+x,0)-m))+b}
 function sumView(){
- const k=S.cases[S.idx],P=parts(k),s=sevCalc(k),lb=s<.5?'Relaxe':s<2?'Légère':s<3.5?'Modérée':s<6?'Ferme':s<9?'Lourde':'Maximale';
- const X=v=>clamp(v/11.5*100,0,100),lo=k.dil?0:Math.max(0,k.exp-1.5),hi=Math.min(11.5,k.exp+(k.dil?1:1.5)),d=s-k.exp;
- const st=sel.on.mort||sel.on.mutil?['ko','Peine abolie : scandale assuré']:!P.length?(k.dil||k.ev<.6||k.exp<2.5?['ok','Relaxe défendable']:['ko','Relaxe risquée : le dossier est sérieux'])
-  :d<-1.5?['wa','Plus clément que la peine attendue']:d>3.5?['ko','Bien plus sévère que la peine attendue']:d>1.5?['wa','Plus sévère que la peine attendue']:['ok','Dans la fourchette attendue'];
- const risk=P.length&&k.ev<.75?`<div class="sh"><span>Risque d'erreur judiciaire</span><b class="${k.ev<.6?'ko':'wa'}">≈ ${Math.round((1-k.ev)*100)} %</b></div>`:'';
- $('#sum').innerHTML=`<div class="aid"><div class="sh"><b>Sévérité : ${lb}</b><span class="${st[0]}">${st[0]==='ok'?'✓':'⚠'} ${st[1]}</span></div><div class="gauge" aria-hidden="true"><span class="zone" style="left:${X(lo)}%;width:${X(hi)-X(lo)}%"></span><i style="left:${X(s)}%"></i></div>${risk}</div>${P.length?`<ul>${P.map(p=>`<li>${p}</li>`).join('')}</ul>`:'<p>Aucune sanction : l\'accusé'+k.e+' sera relaxé'+k.e+'.</p>'}`;
+ const k=S.cases[S.idx],P=parts(k);
+ $('#sum').innerHTML=`${P.length?`<ul>${P.map(p=>`<li>${p}</li>`).join('')}</ul>`:'<p>Aucune sanction : l\'accusé'+k.e+' sera relaxé'+k.e+'.</p>'}`;
  $('#go').textContent=P.length?'Rendre le verdict':'Relaxer l\'accusé'+k.e;
 }
 
@@ -984,9 +977,9 @@ function loadSlots(){try{const v=JSON.parse(localStorage.getItem('tv-slots')||'n
 function writeSlots(a){mem=a.slice();try{localStorage.setItem('tv-slots',JSON.stringify(a))}catch(e){}}
 function lastSlot(){try{const v=localStorage.getItem('tv-last');return v===null?null:+v}catch(e){return null}}
 function autosave(ph){if(!S)return;S.phase=ph;const a=loadSlots();a[S.slot]={name:S.name,diff:S.cfg.label,saved:Date.now(),S};writeSlots(a);try{localStorage.setItem('tv-last',S.slot)}catch(e){}}
-let OP={anim:true,big:false,gauge:true,hints:true};
+let OP={anim:true,big:false,hints:true};
 try{Object.assign(OP,JSON.parse(localStorage.getItem('tv-opts')||'{}'))}catch(e){}
-function applyOpts(){const r=document.documentElement.classList;r.toggle('noanim',!OP.anim);r.toggle('big',OP.big);r.toggle('nohint',!OP.hints);r.toggle('nogauge',!OP.gauge);try{localStorage.setItem('tv-opts',JSON.stringify(OP))}catch(e){}}
+function applyOpts(){const r=document.documentElement.classList;r.toggle('noanim',!OP.anim);r.toggle('big',OP.big);r.toggle('nohint',!OP.hints);try{localStorage.setItem('tv-opts',JSON.stringify(OP))}catch(e){}}
 function shell(game){document.querySelector('.wrap').classList.toggle('solo',!game);$('#mb').hidden=!game;if(!game)$('#stats').innerHTML=''}
 const ixOf=s=>{let t=0,w=0;CR.forEach(c=>{t+=c.g*(s.rate[c.id]??c.base)/c.base;w+=c.g});return 100*t/w};
 function bindM(){document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{window.scrollTo(0,0);({cont:()=>loadSlot(lastSlot()),new:()=>{ng=null;newGame()},load:()=>{ui={};loadView()},opt:()=>{ui={};optView()},hist:()=>{ui={};histView()},help:helpView,menu:menu})[b.dataset.m]()})}
@@ -1067,7 +1060,7 @@ function histView(){
  bindM();
 }
 function optView(){
- const T=[['anim','Animations','Tampons, dossiers qui tombent sur le bureau'],['big','Grand texte','Dossiers et sanctions plus lisibles'],['gauge','Aide au jugement','Zone verte de la peine attendue et risque d\'erreur judiciaire'],['hints','Indices sur les dossiers','Effets domino et cas de conscience']];
+ const T=[['anim','Animations','Tampons, dossiers qui tombent sur le bureau'],['big','Grand texte','Dossiers et sanctions plus lisibles'],['hints','Indices sur les dossiers','Effets domino et cas de conscience']];
  $('#stage').innerHTML=`<article class="paper"><div class="dhead"><span>Options</span></div><h2>Réglages</h2><p class="facts">Ces réglages valent pour toutes les parties.</p></article>
  <div class="bench"><div class="slots">${T.map(([k,n,d])=>`<div class="sn${OP[k]?' on':''}"><button class="tg" data-o="${k}" aria-pressed="${OP[k]}"><span>${n}<small>${d}</small></span></button></div>`).join('')}</div>
  <h3 style="margin-top:18px">Données</h3>${ui.wipe?`<p class="warnt">Effacer les 4 sauvegardes ? C'est définitif.</p><div class="row2"><button class="mbtn dark" id="cx">Annuler</button><button class="go" id="wok">Tout effacer</button></div>`:`<button class="mbtn dark danger" id="wipe">Effacer toutes les sauvegardes</button>`}
