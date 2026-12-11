@@ -700,7 +700,7 @@ const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 const EVC={attentat:['terro','armes','lynch'],crise:['vol','camb','escro','noir','recel'],manif:['outrage','agrpol','tag'],greveg:['outrage','agrpol','vol'],emeutes:['incendie','tag','agrpol','rixe'],epid:['escro','phishing'],
  inond:['camb','vol','assur'],festival:['ivresse','vol','stup','agsex'],cyber:['pirate','phishing','usurp'],scandale:['corrup','detour'],blackout:['camb','vol','cuivre','voiture'],
  tour:['vol','ivresse','contref'],elections:['fake','corrup','outrage'],amnistie:['vol','camb','stup']};
-function circs(){const e=S.evT&&EVT.find(x=>x.id===S.evT),j=S.day%7;
+function circs(){const e=S.evH&&EVT.find(x=>x.id===S.evH),j=S.day%7;
  return[[e&&EVC[e.id],2.5,e&&`Après l'événement « ${e.t} »`],
   [(j===6||j===0)&&['ivresse','rixe','route','vitesse','rodeo','incivil','tag'],1.8,(j?'Samedi':'Dimanche')+' : alcool, rixes et rodéos'],
   [S.shops<640*sz()*.9&&['vol','camb','escro','recel','noir'],1.6,'Commerces en crise : vols et escroqueries'],
@@ -710,13 +710,122 @@ function circs(){const e=S.evT&&EVT.find(x=>x.id===S.evT),j=S.day%7;
 // poids d'une affaire : fréquence de base × (taux actuel / normale)² × circonstances
 const weight=(c,r,cs)=>Math.sqrt(c.base)*(.6+c.g/10)*clamp(r/c.base,.2,4)**2*cs.reduce((m,x)=>x[0].includes(c.id)?m*x[1]:m,1);
 {const t={id:'t',base:100,g:0};console.assert(weight(t,160,[])>2.5*weight(t,100,[])&&weight(t,100,[[['t'],2]])===2*weight(t,100,[]),'weight()')}
-function genCase(fid){
+// Audiences du lendemain d'un événement : p = part des affaires du jour, l = lieux, w = moment, y = raison affichée, sc = [délit, faits, victime, préjudice min, max, ITT max, citation]
+const EVS={
+ manif:{p:()=>S.opinion<-40?1:.6,l:['place du Tribunal','parvis du tribunal','avenue du Palais-de-Justice'],w:'hier, pendant le cortège',y:'Interpellation pendant la manifestation',sc:[
+  ['agrpol',"a lancé des pavés sur un cordon de policiers","deux policiers",0,0,8,"Ils chargeaient la foule."],
+  ['agrpol',"a frappé un policier avec le manche de sa pancarte","un policier de 34 ans",0,0,5],
+  ['agrpol',"a tiré des mortiers d'artifice sur les forces de l'ordre depuis le cortège","quatre policiers",0,0,12],
+  ['tag',"a tagué « Justice pourrie » en lettres de deux mètres sur la façade du tribunal","le tribunal de Valbrume",2000,8000,0,"C'est ce que tout le monde pense."],
+  ['tag',"a brisé onze vitrines de banques et d'agences le long du cortège","onze commerces",20000,60000],
+  ['tag',"a recouvert la statue de la Justice de peinture rouge","la ville de Valbrume",3000,9000,0,"Elle a du sang sur les mains."],
+  ['outrage',"a insulté les policiers au mégaphone pendant deux heures","une compagnie de CRS",0,0,0,"La liberté d'expression, ça existe."],
+  ['outrage',"a refusé de quitter la place après trois sommations et s'est débattu{e} pendant son interpellation","deux policiers",0,0,2],
+  ['outrage',"a brûlé un mannequin à votre effigie sur les marches du tribunal","vous-même",0,0,0,"C'était symbolique, monsieur le président."],
+  ['incendie',"a mis le feu à des poubelles et à un abribus au passage du cortège","la ville de Valbrume",8000,30000],
+  ['incendie',"a incendié une voiture de police vide","la police de Valbrume",30000,45000],
+  ['vol',"a pillé une boutique de sport dont la vitrine venait d'être brisée","un commerçant du centre-ville",800,3000,0,"La vitrine était déjà cassée."],
+  ['rixe',"a participé à une bagarre entre manifestants et contre-manifestants","cinq blessés",0,0,15]]},
+ emeutes:{p:()=>1,l:['quartier des Tours','quartier de la Gare','avenue Jean-Jaurès','centre commercial Valmart'],w:'pendant la nuit d\'émeutes',y:'Interpellation pendant les émeutes',sc:[
+  ['agrpol',"a lancé un cocktail Molotov sur une patrouille","trois policiers",0,0,25],
+  ['agrpol',"a tendu un câble en travers d'une rue pour faire tomber des motards de la police","un motard de la police",0,0,30],
+  ['incendie',"a incendié douze voitures en une nuit","douze propriétaires",90000,200000],
+  ['incendie',"a mis le feu à l'école maternelle du quartier","la ville de Valbrume",200000,600000,0,"Je ne savais pas que c'était une école."],
+  ['camb',"a forcé le rideau d'un magasin d'électronique et emporté neuf télévisions","le gérant du magasin",6000,15000],
+  ['camb',"a vidé une pharmacie avec une vingtaine d'autres pillards","deux pharmaciennes",10000,40000],
+  ['braq',"a braqué une station-service en profitant du chaos","un pompiste de 22 ans",1500,5000,5],
+  ['rixe',"a attaqué un groupe d'un quartier rival au milieu des émeutes, barre de fer en main","trois blessés",0,0,20],
+  ['tag',"a couvert le commissariat de menaces à la bombe de peinture","la police de Valbrume",2000,7000],
+  ['recel',"revendait dès le lendemain des téléphones pillés pendant la nuit","trois boutiques",8000,20000,0,"On me les a donnés."],
+  ['armes',"distribuait des mortiers d'artifice par cartons entiers à des adolescents","la société",0,0]]},
+ greveg:{p:()=>.8,l:['centre-ville','entrée de la ville'],w:'hier, pendant la grève',y:'Interpellation en marge de la grève générale',sc:[
+  ['vio',"a frappé un chauffeur de bus qui travaillait malgré la grève","un chauffeur de bus de 51 ans",0,0,8,"C'est un briseur de grève."],
+  ['incendie',"a brûlé des pneus et des palettes sur le rond-point d'accès à la ville","la ville de Valbrume",5000,15000],
+  ['outrage',"a bloqué l'entrée de la mairie et craché sur un agent municipal","un agent municipal",0,0,1],
+  ['tag',"a muré la porte du centre des impôts avec des parpaings pendant la nuit","le centre des impôts",2000,6000,0,"Pour une fois, c'est eux qui attendaient."],
+  ['agrpol',"a blessé un policier en forçant un barrage avec son tracteur","un policier de 41 ans",0,0,20],
+  ['vol',"a vidé un camion de livraison immobilisé par le barrage","un transporteur",2000,9000],
+  ['harc',"a menacé par messages les collègues qui refusaient de faire grève","sept salariés",0,0]]},
+ coup:{p:()=>.8,l:['centre-ville'],w:'pendant la tentative de coup d\'État',y:'Arrestation après le coup d\'État manqué',sc:[
+  ['sequest',"a retenu le préfet en otage dans son bureau pendant neuf heures","le préfet de la région",0,0,5,"J'obéissais aux ordres."],
+  ['armes',"a sorti 60 fusils d'assaut d'une caserne pour les remettre aux putschistes","l'armée",40000,90000],
+  ['agrpol',"a tiré sur les policiers qui défendaient le tribunal","deux policiers",0,0,45],
+  ['pirate',"a coupé le réseau téléphonique de la ville au début du coup d'État","84 000 habitants",50000,150000],
+  ['fake',"a annoncé votre mort à la télévision locale pour faire céder la ville","vous-même",0,0,0,"L'information n'avait pas été vérifiée."],
+  ['outrage',"a déchiré le drapeau du tribunal devant les caméras","la République",100,300]]},
+ attentat:{p:()=>.6,l:['quartier de la Gare','quartier des Tours','marché couvert'],w:'dans les heures qui ont suivi l\'attentat',y:'Suite de l\'attentat',sc:[
+  ['terro',"a hébergé et conduit le principal suspect de l'attentat du marché","la société",0,0,0,"Je lui ai rendu service, c'est tout."],
+  ['armes',"cachait deux fusils d'assaut destinés à la cellule de l'attentat","la société",0,0],
+  ['lynch',"a roué de coups un passant pris à tort pour un complice de l'attentat","un étudiant de 23 ans",0,0,40,"Tout le monde disait que c'était lui."],
+  ['harc',"a menacé de mort les fidèles d'un lieu de culte après l'attentat","une trentaine de fidèles",0,0],
+  ['fake',"a annoncé sur les réseaux une deuxième bombe qui n'existait pas, provoquant une panique","des milliers d'habitants",0,0],
+  ['vol',"a fouillé les sacs abandonnés par les victimes en fuite","six victimes de l'attentat",500,2500]]},
+ crise:{p:()=>.6,l:['zone industrielle Nord','quartier de la Gare'],w:'juste après l\'annonce des fermetures',y:'Conséquence de la crise économique',sc:[
+  ['vol',"a volé pour 90 € de nourriture après la fermeture de son usine","un supermarché",80,100,0,"Mes enfants n'avaient rien mangé."],
+  ['camb',"a vidé l'entrepôt de son ancienne usine la nuit de la fermeture","le liquidateur de l'usine",20000,70000,0,"Ils me devaient trois mois de salaire."],
+  ['incendie',"a incendié la voiture du directeur après l'annonce des licenciements","le directeur de l'usine",25000,60000],
+  ['cuivre',"a démonté les machines de l'usine fermée pour revendre le métal","le liquidateur de l'usine",30000,90000],
+  ['escro',"vendait de fausses formations à des ouvriers licenciés","64 ouvriers",40000,120000],
+  ['noir',"chef d'entreprise, employait des licenciés sans les déclarer à 4 € de l'heure","onze salariés",50000,150000]]},
+ festival:{p:()=>.6,l:['plaine du festival','camping du festival'],w:'hier, pendant le festival',y:'Interpellation pendant le festival',sc:[
+  ['ivresse',"s'est baigné{e} nu{e} dans la citerne des pompiers devant 400 festivaliers","les pompiers de Valbrume",0,0,0,"Il faisait chaud."],
+  ['ivresse',"est monté{e} sur scène et a refusé de rendre le micro pendant 25 minutes","les organisateurs",500,2000,0,"Le public en redemandait."],
+  ['stup',"vendait des pilules d'ecstasy devant la grande scène","des dizaines de festivaliers",0,0],
+  ['vol',"a volé onze téléphones dans la foule du concert","onze festivaliers",4000,9000],
+  ['contref',"vendait de faux billets d'entrée pour le festival","180 acheteurs",8000,20000],
+  ['rixe',"a déclenché une bagarre générale entre deux groupes de festivaliers","huit blessés",0,0,15],
+  ['agsex',"a imposé des attouchements à plusieurs spectatrices dans la foule","trois spectatrices majeures",0,0,5]]},
+ blackout:{p:()=>.8,l:['centre-ville','quartier de la Gare'],w:'pendant la panne de courant',y:'Arrestation pendant la panne de courant',sc:[
+  ['camb',"a cambriolé quatre appartements dont les alarmes étaient coupées","quatre familles",8000,30000],
+  ['vol',"est sorti{e} d'un supermarché plongé dans le noir avec un chariot plein","un supermarché",300,900,0,"Les caisses ne marchaient plus."],
+  ['cuivre',"a volé les câbles d'un transformateur pendant la coupure, ce qui l'a prolongée de dix heures","84 000 habitants",60000,180000],
+  ['voiture',"a volé une berline pendant que les caméras de la ville étaient éteintes","un médecin de garde",25000,45000],
+  ['braq',"a braqué une bijouterie privée d'alarme","un bijoutier de 58 ans",40000,120000,6]]},
+ inond:{p:()=>.6,l:['quartiers inondés'],w:'pendant les inondations',y:'Suite des inondations',sc:[
+  ['camb',"a pillé des maisons évacuées à bord d'une barque","six familles sinistrées",10000,40000],
+  ['vol',"a volé des couvertures et des conserves dans un centre d'accueil de sinistrés","la Croix-Rouge",500,2000],
+  ['assur',"a déclaré noyée une cave pleine de meubles qui n'avaient jamais existé","une compagnie d'assurance",20000,60000,0,"L'eau a tout emporté, même les preuves."],
+  ['escro',"récoltait de faux dons pour les sinistrés","340 donateurs",15000,50000],
+  ['pollu',"chef d'entreprise, a profité de la crue pour vider ses cuves de solvant dans la rivière","la rivière de Valbrume",80000,250000]]},
+ epid:{p:()=>.4,l:['hôpital de Valbrume'],w:'pendant l\'épidémie',y:'Profite de l\'épidémie',sc:[
+  ['escro',"vendait un faux vaccin contre la grippe à des retraités","54 retraités",6000,20000],
+  ['vol',"a volé 3 000 masques dans la réserve de l'hôpital","l'hôpital de Valbrume",1500,4000],
+  ['faux',"imprimait de faux arrêts maladie à 30 € pièce","la Sécurité sociale",20000,80000,0,"Les gens étaient fatigués."],
+  ['phishing',"envoyait de faux messages de l'hôpital pour récupérer des numéros de carte bancaire","210 patients",30000,90000]]},
+ cyber:{p:()=>.6,l:['mairie de Valbrume'],w:'pendant la cyberattaque',y:'Suite de la cyberattaque',sc:[
+  ['pirate',"a fourni les accès qui ont permis de paralyser les services de la mairie","la mairie de Valbrume",80000,200000],
+  ['phishing',"se faisait passer pour la mairie en panne afin d'obtenir des codes bancaires","160 habitants",25000,80000],
+  ['usurp',"a ouvert des crédits avec les identités volées pendant la cyberattaque","23 habitants",40000,110000],
+  ['fake',"a diffusé un faux message du maire annonçant l'évacuation de la ville","des milliers d'habitants",0,0]]},
+ scandale:{p:()=>.6,l:['mairie de Valbrume'],w:'hier, en plein conseil municipal',y:'Suite du scandale à la mairie',sc:[
+  ['corrup',"entrepreneur en BTP, a versé des enveloppes à trois conseillers pour obtenir le marché du stade","la ville de Valbrume",200000,600000,0,"C'étaient des cadeaux de Noël."],
+  ['detour',"comptable de la mairie, a détruit les factures compromettantes et gardé 90 000 € au passage","la ville de Valbrume",90000,90000],
+  ['outrage',"a écrasé une tarte à la crème sur le visage du maire","le maire de Valbrume",0,0,0,"Elle était au citron."],
+  ['harc',"a menacé la journaliste qui a révélé l'affaire","une journaliste de 36 ans",0,0]]},
+ tour:{p:()=>.5,l:['ligne d\'arrivée','avenue Jean-Jaurès','route de Saint-Aubin'],w:'hier, au passage du Tour',y:'Interpellation au passage du Tour de France',sc:[
+  ['ivresse',"a couru nu{e} à côté du peloton pendant 800 mètres","les organisateurs",0,0,0,"Je les encourageais."],
+  ['incivil',"a fait chuter six coureurs en tendant une pancarte vers la caméra","six coureurs",0,0,20,"Je voulais saluer ma grand-mère."],
+  ['voiture',"a volé trois vélos dans le camion d'une équipe","une équipe cycliste",25000,40000],
+  ['contref',"vendait de faux maillots jaunes au bord de la route","l'organisateur du Tour",5000,18000]]},
+ elections:{p:()=>.5,l:['bureau de vote n° 4'],w:'le jour du vote',y:'Suite des élections municipales',sc:[
+  ['fake',"a diffusé une fausse vidéo du candidat favori la veille du vote","un candidat",0,0],
+  ['faux',"a fabriqué quarante fausses procurations","les électeurs de Valbrume",0,0,0,"Ils auraient voté pareil."],
+  ['corrup',"candidat, a acheté des voix contre des bons d'essence","les électeurs de Valbrume",10000,40000],
+  ['outrage',"a renversé l'urne au moment du dépouillement","le président du bureau de vote",0,0]]}
+};
+// dossiers du jour tirés de l'événement de la veille, sans doublon
+const avSc=id=>EVS[id]?EVS[id].sc.filter(x=>unl(BY[x[0]])):[];
+const share=id=>EVS[id]?Math.min(avSc(id).length,Math.ceil(S.cfg.per*EVS[id].p())):0;
+console.assert(Object.entries(EVS).every(([i,d])=>EVT.some(e=>e.id===i)&&d.sc.every(x=>BY[x[0]])),'EVS');
+function docket(){const L=avSc(S.evH);
+ for(let i=L.length-1;i>0;i--){const j=RI(0,i);[L[i],L[j]]=[L[j],L[i]]}return L.slice(0,S.dn||0)}
+function genCase(fid,x){
  if(!fid&&Math.random()<.14)return genDil();
  let c=BY[fid];
  const cs=circs();
  if(!c){const ws=CR.map(c=>unl(c)?weight(c,S.rate[c.id],cs):0);
   let r=Math.random()*ws.reduce((a,b)=>a+b),i=0;while((r>ws[i]||!ws[i])&&i<ws.length-1){r-=ws[i];i++}c=CR[i]}
- const sc=pick(c.sc),f=!c.male&&Math.random()<.3,e=f?'e':'',age=RI(c.age[0],c.age[1]);
+ const d=x&&EVS[S.evH],sc=x?x.slice(1):pick(c.sc),f=!c.male&&Math.random()<.3,e=f?'e':'',age=RI(c.age[0],c.age[1]);
  const prof=age<19&&!c.col?pick(['lycéen'+(f?'ne':''),'apprenti'+e,'sans emploi']):c.col&&sc[0].includes(',')?sc[0].split(',')[0]:pick(c.col?PCOL:PPOP);
  const fact=c.col&&sc[0].includes(',')?sc[0].slice(sc[0].indexOf(',')+2):sc[0];
  const dmg=sc[3]?nice(R(sc[2],sc[3])):0,itt=sc[4]>0?RI(Math.ceil(sc[4]/3),sc[4]):0,dead=sc[4]<0;
@@ -728,16 +837,16 @@ function genCase(fid){
  if(remorse){circ.push('Exprime des remords');mod-=.5}
  const xs=XC.filter(x=>x.on.includes(c.id));if(xs.length&&Math.random()<.6){const x=pick(xs);circ.push(x.t);mod+=x.m}
  if(dmg>1e5)mod+=.8;if(dmg>1e6)mod+=.7;if(itt>20)mod+=.6;
- const exp=clamp(c.g+mod,.5,11),rt=S.rate[c.id]/c.base,why=cs.filter(x=>x[0].includes(c.id)).map(x=>x[2]);
- if(rt>=1.2)why.push(`${c.n} : +${Math.round(rt*100-100)} % au-dessus de la normale en ville`);
+ const exp=clamp(c.g+mod,.5,11),rt=S.rate[c.id]/c.base,why=d?[d.y]:fid&&S.evT?[`Suspect arrêté après l'événement « ${EVT.find(x=>x.id===S.evT).t} »`]:cs.filter(x=>x[0].includes(c.id)).map(x=>x[2]);
+ if(rt>=1.2&&!d)why.push(`${c.n} : +${Math.round(rt*100-100)} % au-dessus de la normale en ville`);
  return{c,f,e,name:pick(f?FN.f:FN.m)+' '+pick(LN),age,prof,sit:SIT(e),rec,ev,guilty:Math.random()<ev,circ,exp,
-  fact:fact.replace('{m}',eur(dmg)).replace(/\{e\}/g,e),vict:sc[1].replace('{a}',RI(19,86)),dmg,itt,dead,pub:!!sc[6],why,
-  lieu:pick(LIEU[c.fam]),when:c.col?`de ${2026-RI(2,7)} à 2026`:why.length&&!why[0].includes('normale')?`la nuit dernière vers ${RI(0,5)} h`:`un ${pick(['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'])} vers ${RI(0,23)} h`,
+  fact:fact.replace('{m}',eur(dmg)).replace(/\{e\}/g,e),vict:sc[1].replace('{a}',RI(19,86)),dmg,itt,dead,pub:!!sc[6],why,img:d&&EVT.find(x=>x.id===S.evH).img,
+  lieu:pick(d&&c.fam!=='num'&&c.fam!=='arg'?d.l:LIEU[c.fam]),when:d&&!c.col?d.w:c.col?`de ${2026-RI(2,7)} à 2026`:why.length&&!why[0].includes('normale')?`la nuit dernière vers ${RI(0,5)} h`:`un ${pick(['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'])} vers ${RI(0,23)} h`,
   proof:ev<.6?pick(PROOFW):pick(c.fam==='num'?PROOFN:c.col||c.fam==='arg'?PROOFC:PROOF),quote:sc[5]!==undefined&&sc[5]!==''?sc[5]:pick(c.col?Q.col:c.fam==='vio'||c.fam==='grave'?Q.vio:Q.pop),
   req:label(clamp(exp+R(0,1.6),.8,11.5)),def:ev<.6?'la relaxe, faute de preuves':label(clamp(exp-R(1,3),0,11)),no:++S.num};
 }
-function newDay(){S.dayS=[];const e=rollEvent();S.evT=e&&e.id;if(e){S.ev={id:e.id};return eventView()}cases()}
-function cases(){const f=S.force;S.force=null;S.cases=Array.from({length:S.cfg.per},(_,i)=>genCase(i?0:(f&&unl(BY[f])?f:0)));S.idx=0;caseView()}
+function newDay(){S.dayS=[];const e=rollEvent();S.evH=S.evT;S.evT=e&&e.id;if(e){S.ev={id:e.id};return eventView()}cases()}
+function cases(){const f=S.force,L=docket();S.force=null;S.cases=Array.from({length:S.cfg.per},(_,i)=>{if(!i&&f&&unl(BY[f]))return genCase(f);const x=L.pop();return x?genCase(x[0],x):genCase()});S.idx=0;caseView()}
 function sched(d,type,k,conv){S.events.push({day:S.day+d-1,type,k,conv})}
 
 function stats(){
@@ -776,7 +885,7 @@ const RULES=()=>`<p class="facts">Chaque jour, ${S?S.cfg.per:'plusieurs'} affair
  <dt>Trop clément</dt><dd>Le délit se répand, parfois avec d'autres (le trafic nourrit les violences, le recel nourrit les cambriolages), et les relaxés récidivent.</dd>
  <dt>Trop sévère</dt><dd>La prison déborde, coûte cher et finit en mutinerie. Une peine absurde pour un délit absurde ridiculise le tribunal.</dd>
  <dt>Mode évolution</dt><dd>À cocher en début de partie : on part d'un village qui grandit quand la ville va bien.</dd>
- <dt>Événements</dt><dd>Attentats, crises, inondations, festivals, grèves… Certains exigent une décision qui peut sauver ou faire tomber votre mandat.</dd>
+ <dt>Événements</dt><dd>Attentats, crises, inondations, festivals, grèves… Certains exigent une décision qui peut sauver ou faire tomber votre mandat. Le lendemain, vous jugez ceux qui ont été arrêtés pendant l'événement.</dd>
  <dt>La ville</dt><dd>La criminalité fait baisser l'immobilier, les commerces et le tourisme, donc les recettes.</dd>
  ${S&&S.cfg.noop?'':`<dt>Opinion</dt><dd>Elle part autour de 0 et n'a pas de limite. Plus elle est positive, plus les bonnes nouvelles arrivent (dons, soutien, entreprises). Plus elle est négative, plus il y a de manifestations, d'émeutes et de grèves : elles font monter la colère, et à 5 un coup d'État devient possible. Une mauvaise opinion ne suffit pas à vous renvoyer.</dd>
  `}<dt>Défaite</dt><dd>Budget sous –800 k€, criminalité à 250${S&&S.cfg.noop?'':', ou un coup d\'État qui réussit'}.</dd></dl>`;
@@ -793,7 +902,7 @@ function caseView(){
  const harm=[k.dmg?eur(k.dmg):'',k.itt?k.itt+' jours d\'ITT':'',k.dead?'victime décédée':''].filter(Boolean).join(' · ')||'aucun préjudice chiffré';
  const ln=!k.dil&&LINK[k.c.id]?`<p class="hint">Effet domino : la clémence ici encourage aussi ${LINK[k.c.id].map(i=>BY[i].n.toLowerCase()).join(' et ')}.</p>`:k.dil?`<p class="hint">Cas de conscience : la loi est claire, l'opinion beaucoup moins. Une relaxe peut créer un précédent.</p>`:'';
  const cls=k.dil?' dil':k.c.id==='incivil'?' abs':k.c.fam==='grave'?' grave':'';
- $('#stage').innerHTML=`<article class="paper">${scene(SCN[k.c.fam]||'court')}<div class="dhead"><span>Affaire n° 2026-${k.no} · audience ${S.idx+1}/${S.cfg.per} · ${JOURS[S.day%7]}</span><span class="tag${cls}">${k.c.n}</span></div>
+ $('#stage').innerHTML=`<article class="paper">${scene(k.img||SCN[k.c.fam]||'court')}<div class="dhead"><span>Affaire n° 2026-${k.no} · audience ${S.idx+1}/${S.cfg.per} · ${JOURS[S.day%7]}</span><span class="tag${cls}">${k.c.n}</span></div>
  <h2>${k.name}</h2><p class="who">${k.age} ans · ${k.prof} · ${k.sit}</p>
  <p class="facts">L'accusé${k.e} ${k.fact}.</p>
  <dl class="meta"><dt>Victime</dt><dd>${k.vict}</dd><dt>Préjudice</dt><dd>${harm}</dd>
@@ -982,6 +1091,7 @@ function endDay(){
  if(S.m2/S.p.m2>1.01)H.push(`Immobilier : le m² grimpe à ${fmt(S.m2)} €`);
  if(S.m2/S.p.m2<.985)H.push(`Immobilier : le m² chute à ${fmt(S.m2)} €`);
  if(ix>115)S.opinion-=(ix-115)*.08;else if(ix<95)S.opinion+=2;
+ const dn=S.dn=share(S.evT);if(dn)H.push(`Demain, ${dn>=S.cfg.per?'toutes les audiences porteront':dn>1?dn+' audiences sur '+S.cfg.per+' porteront':'une audience sur '+S.cfg.per+' portera'} sur les suites de l'événement « ${EVT.find(x=>x.id===S.evT).t} »`);
  fixOp();
  if(S.opinion>=0)S.col=Math.max(0,S.col-1);else if(S.col>=5)H.push('Colère de la rue : des rumeurs de coup d\'État circulent');
  const mv=CR.filter(unl).map(c=>[c,S.rate[c.id]/S.prev[c.id]-1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];
